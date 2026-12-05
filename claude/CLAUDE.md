@@ -19,7 +19,7 @@ Linux is the only supported platform. From the repository root:
 cmake -B build -S src
 cmake --build build --target iigs-emu
 ```
-Produces `build/iigs-emu`. SDL3 is used if installed, otherwise CMake fetches and builds it. Ubuntu 24.04 has no SDL3 package, so CMake fetches SDL3 `release-3.4.10` there. The apt packages for the full test setup are listed in `handoff.md` (Setup and run).
+Produces `build/iigs-emu`. SDL3 is used if installed, otherwise CMake fetches and builds it. Ubuntu 24.04 has no SDL3 package, so CMake fetches SDL3 `release-3.4.10` there. The apt packages for the full test setup are listed in `plan.md` (Repo notes, Setup and run).
 
 ### Debug build (outside the repo)
 ```bash
@@ -79,12 +79,26 @@ rm -rf build
 - `clipboard.c` — Host clipboard bridge; no SDL code. Host hooks are registered in `sdl_input_init()` (`sdl_driver.c`). It observes GS/OS ZeroScrap and PutScrap through the Toolbox hook `clip_toolbox_call()`, which the JSL and JML handlers in `instable.h` call. It covers `$E10000` and `$E10004` (DISPATCH1 and DISPATCH2), not the `$E1000x` user vectors.
 - `clipboard_shim.asm` — 65816 shim that runs at `$FB0000`. Its 159-byte image is `clip_shim_code[]` in `clipboard.c`. Assemble with `64tass -b -o clipboard_shim.bin clipboard_shim.asm`. The default `-a` output is 161 bytes and does not match.
 - `$FB0000` is a 64 KB host-only RAM bank (`HOST_RAM_BASE` in `protos_base.h`; allocated in `setup_pageinfo()`, `moremem.c`). Only the shim uses it, and shim calls are never redirected or published. Shim parameters: LEN word at host RAM offset `$110`, tool number at `$114`, staged text at `$1000` (max `0xe000`).
-- Guest reads: GetScrap, GetScrapHandle, and GetScrapSize (text type 0) are redirected to the shim when host text differs from the last sync. The shim runs ZeroScrap, then PutScrap of text staged at `$FB1000`, then the real tool with the caller's parameters. Calls through `$E10000` and `$E10004` (JSL or JML) are redirected; `$E1000x` user vectors are not covered (see `handoff.md`). AppleWorks GS Edit>Copy and Edit>Paste do not use the Scrap Manager, so the bridge does not see them.
+- Guest reads: GetScrap, GetScrapHandle, and GetScrapSize (text type 0) are redirected to the shim when host text differs from the last sync. The shim runs ZeroScrap, then PutScrap of text staged at `$FB1000`, then the real tool with the caller's parameters. Calls through `$E10000` and `$E10004` (JSL or JML) are redirected; `$E1000x` user vectors are not covered (see `plan.md`, Open items). AppleWorks GS Edit>Copy and Edit>Paste do not use the Scrap Manager, so the bridge does not see them.
 - Guest writes: ZeroScrap clears the observed scrap. Text PutScrap appends to it and publishes to the host. Guest → host: CR → LF, other control characters dropped. Bytes $80–$FF are Mac Roman and become UTF-8. Host → guest: LF → CR, tabs → spaces, control characters dropped. UTF-8 non-ASCII becomes Mac Roman, and characters with no Mac Roman form become `?`. Ctrl+Shift+V (keystroke paste) types one `?` per non-ASCII UTF-8 character (`clip_paste_text`). Ctrl+Shift+C (text-page copy) turns MouseText cells (alt charset on, codes $40–$5F) into `?` (`cfg_text_screen_char` in `config.c`).
 - Tool numbers are `$FFTT` (tool set `$16`): ZeroScrap `$0B16`, PutScrap `$0C16`, GetScrap `$0D16`, GetScrapHandle `$0E16`, GetScrapSize `$0F16`. `$0816` is invalid and returns `$16FF`. Sources: ORCA-C `scrap.h` and `mrkite/regs/iigs/scrap.txt`.
 - Ctrl+Shift+C and Ctrl+Shift+V are the default `copy` and `paste` actions (`g_default_map` in `input_map.c`), dispatched in `sdl_imap_host_action()` (`sdl_driver.c`).
   - Copy: `sdl_clip_copy_text_screen()` (`sdl_driver.c`). Text (TEXT on) copies all 24 rows. MIX (TEXT off, MIX on) copies only the bottom four rows. SHR blocks copy because it overrides TEXT on screen. Otherwise the OSD says Copy works in text mode. Page selection matches the renderer: PAGE2 picks page 2 only when 80STORE is off (`cfg_text_screen_str()` in `config.c`).
   - Paste: `sdl_clip_paste_host()` → `clip_paste_text()` → `adb_paste_add_buf()`. It types the text as paced keystrokes, so it reaches any app that reads `$C000`. GS/OS Edit>Paste does not use this path. It waits until Ctrl and Shift are released (`sdl_clip_paste_pending()`, `sdl_driver.c`), because GS/OS reads held modifiers during the drain.
+
+### Key code facts
+- `adb.c` key tables
+  - `g_a2_key_to_ascii[]`. Table bytes: `[1]` is the unshifted column, `[2]` shifted, `[3]` ctrl.
+  - `hard_key` is set from the unshifted column `[1] & 0xef00`. It queues a char to `$C000` only when set.
+  - `adb_key_is_nonchar_extended()` forces `hard_key = 0` for F-keys and nav keys in `adb_key_event()`. `adb_panel_key_event()` also calls it.
+  - `special = (ascii >> 8) & 0xff` is ORed into `$C025` on press and recomputed on release.
+  - `adb_key_event()` ← `adb_virtual_key_update()` ← `adb_maybe_virtual_key_update()`. Raw ADB register `adb_kbd_reg0_data()` is written only when autopoll is off (the two calls in `adb_maybe_virtual_key_update()`).
+- `$C025` (KEYMODREG) bits, per the IIgs firmware reference: 0x80 Open Apple, 0x40 Solid Apple, 0x20 modifier latch updated, 0x10 keypad key active, 0x08 repeat, 0x04 caps, 0x02 control, 0x01 shift.
+- `$C061` (Open Apple) reads `adb_is_cmd_key_down()` (`adb.c`, called from `io_read()` in `moremem.c`). Any 0x80 in the table holds Open Apple, which is why F-keys were changed.
+- `input_map.c` default map is `g_default_map`: `key:PAUSE = adb:0x71` (F15), `ctrl+shift+key:C` and `ctrl+shift+key:V` for copy and paste, and `wheel:UP = adb:0x3e` / `wheel:DOWN = adb:0x3d`. The config panel ignores wheel input.
+  - Remap catalog `g_remap_items[]` has "Copy text screen" and "Paste clipboard" (group `IMAP_RG_MOUSE`). `imap_remap_bind()` binds.
+  - Actions are `enum imap_action` in `input_map.h`; names are in `g_action_names` in `input_map.c`. Default-unbound: fullscreen, scanlines, crt, status, debug_go, warp_pointer. Bound: mouse_grab (Ctrl+F2 and middle-click), config_panel (Ctrl+F1), reset (Ctrl+F12), zoom_in (Ctrl+1), zoom_out (Ctrl+2), screenshot (Ctrl+F5), speed (Ctrl+F3), fast_disk (Ctrl+F4), copy (Ctrl+Shift+C), paste (Ctrl+Shift+V).
+- FileWriter: `scc_port_open()` sets `cur_state = SCC_STATE_FILEWRITER` (4). The TX mask and 8th-bit handling bypass `g_serial_mask` for this state.
 
 ### Configuration & Debug
 - `config.c` — Runtime configuration UI, disk mounting, settings persistence (`config.kegs`)
