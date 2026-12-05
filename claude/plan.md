@@ -202,8 +202,4 @@ Checking state:
 
 ### Reference docs
 
-- Reference docs are copyrighted and are not in the repo. The uploaded PDFs have OCR text layers, and text copies are under `/root/iigs-assets/Reference_Materials/`:
-  - `Reference Docs - Hardware/`: hardware references, the ADB spec, the ImageWriter II manual, and others.
-  - `Reference Docs - Software/`: Toolbox Reference Vol. 1, 2, and 3, the GS/OS Reference, the Firmware Reference, and others.
-  - `AppleTechNotes/`.
-- If a new PDF needs text, extract it with pypdf in its own venv, not system pip (`python3 -m venv /root/pdf-venv && /root/pdf-venv/bin/pip install pypdf`).
+- Reference docs are copyrighted and are not in the repo. Ask the user to provide them when needed rather than guessing at things. Any pdf provided by the user has OCR text layer.
