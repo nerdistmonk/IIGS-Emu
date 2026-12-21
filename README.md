@@ -7,7 +7,7 @@ An Apple II Family Emulator derived from GSPlus/KEGS lineage.
 - Credit to Dagen for his SDL3 port of GSPlus.
 - Credit to Kent Dickey for KEGS.
 - Credit to Fredric Devernay for his contributions to the debugger.
-- IIGS-Emu design by R.Shaklfrd.
+- IIGS-Emu design by R.Shaklfrd (nerdistmonk).
 - IIGS-Emu programming by Claude Haiku.
 
 Note: I know some folk have a disdain for AI entities performing
