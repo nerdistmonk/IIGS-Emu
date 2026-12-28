@@ -39,7 +39,6 @@
 
 ## Open Items (Bugs/Decisions go here)
 
-- Toolbox hook: the `$E1000x` user dispatch vectors (`$E10008`, `$E1000C`) are not covered. Static scans show them in MAZER.II, but whether they carry Scrap calls is unverified.
 - Other GS/OS apps' Copy and Paste are untested.
 
 ## How to work on it
