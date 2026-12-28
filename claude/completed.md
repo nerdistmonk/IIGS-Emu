@@ -31,7 +31,7 @@ Finished work. The decisions here are the user's. Do not reverse them without as
 ## Spit shine
 
 - Menus read the host keyboard straight from SDL (host layout), not through `input.map` and ADB. Before, a remapped key was remapped in the menus too. Controllers no longer move around menus (user: that was an accidental side effect); the Config Panel binding and Remap Controls capture still work with any source, and the mouse wheel still scrolls. Verified with Down and Z remapped to space, and a uinput Xbox pad.
-- Noticed, not changed: Z in the disk picker does nothing in the folder the picker first opens in, because it shares the Path field's folder and that is empty until you change folders.
+- Z in the disk picker did nothing in the folder the picker first opens in, because it shared the empty Path field. It now shares the folder shown (saved as `./`), and it remounts after a restart.
 - Cleared the 8 non-analyzer warnings under the full warning flags (GCC 16.2.0).
 - Cleared the `-fanalyzer` warnings, each reproduced first with forced `malloc` failures under ASan/LSan. Fixed a startup segfault when a DynaPro folder holds an unreadable file, and a `woz_add_a_track` leak on remove then re-add. `engine_c.c` at `-O2 -fanalyzer` runs out of memory on the 7.5 GiB sandbox; it passes at `-O0`.
 - Fuzzed the disk image readers (dsk, nib, woz, po, 2mg, DiskCopy 4.2, gz, sdk, zip, partition map, AppleSingle) with a GCC `trace-pc` mutation fuzzer under ASan/UBSan until a round came up clean, and fixed what it found. `;N:` partition-by-number segfaulted even on a good image. Not fuzzed then: smartport block I/O, config and `input.map` parsing.

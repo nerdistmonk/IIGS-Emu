@@ -4690,9 +4690,11 @@ cfg_file_selected()
 								CFG_PATH_MAX);
 		cfg_strlcat(&(g_cfg_file_path[0]), str, CFG_PATH_MAX);
 	} else {
-		// just use cfg_file_curpath directly
-		cfg_strncpy(&g_cfg_file_path[0], &g_cfg_file_curpath[0],
-							CFG_PATH_MAX);
+		// just use cfg_file_curpath directly.  It is empty until
+		//  the folder changes, when the list shows the current one
+		cfg_strncpy(&g_cfg_file_path[0],
+			(is_dynapro && !g_cfg_file_curpath[0]) ? "./" :
+					&g_cfg_file_curpath[0], CFG_PATH_MAX);
 	}
 
 	ret = cfg_stat(&g_cfg_file_path[0], &stat_buf, 0);
