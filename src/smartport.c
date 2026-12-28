@@ -522,13 +522,13 @@ do_read_c7(int unit_num, word32 buf, word32 blk)
 	byte	local_buf[0x200];
 	Disk	*dsk;
 	byte	*bptr;
-	dword64	dimage_start, dimage_size, dret;
+	dword64	dimage_start, dimage_size, dret, dend;
 	word32	val;
 	int	len, fd;
 	int	i;
 
 	dbg_log_info(g_cur_dfcyc, (buf << 8) | (unit_num & 0xff), blk, 0xc701);
-	if((unit_num < 0) || (unit_num > MAX_C7_DISKS)) {
+	if((unit_num < 0) || (unit_num >= MAX_C7_DISKS)) {
 		halt_printf("do_read_c7: unit_num: %d\n", unit_num);
 		smartport_error();
 		return 0x28;
@@ -549,7 +549,10 @@ do_read_c7(int unit_num, word32 buf, word32 blk)
 #endif
 		return 0x2f;
 	}
-	if(((blk + 1) * 0x200ULL) > (dimage_start + dimage_size)) {
+	// blk is guest-controlled, and an image header may overstate the size
+	dend = (blk + 1ULL) * 0x200;
+	if((dend > dimage_size) ||
+			(dsk->raw_data && (dimage_start + dend > dsk->raw_dsize))) {
 		halt_printf("Tried to read past %08llx on disk (blk:%04x)\n",
 			dimage_start + dimage_size, blk);
 		smartport_error();
@@ -607,7 +610,7 @@ do_write_c7(int unit_num, word32 buf, word32 blk)
 
 	dbg_log_info(g_cur_dfcyc, (buf << 16) | (unit_num & 0xff), blk, 0xc702);
 
-	if(unit_num < 0 || unit_num > MAX_C7_DISKS) {
+	if(unit_num < 0 || unit_num >= MAX_C7_DISKS) {
 		halt_printf("do_write_c7: unit_num: %d\n", unit_num);
 		smartport_error();
 		return 0x28;
@@ -708,7 +711,7 @@ do_format_c7(int unit_num)
 
 	dbg_log_info(g_cur_dfcyc, (unit_num & 0xff), 0, 0xc703);
 
-	if(unit_num < 0 || unit_num > MAX_C7_DISKS) {
+	if(unit_num < 0 || unit_num >= MAX_C7_DISKS) {
 		halt_printf("do_format_c7: unit_num: %d\n", unit_num);
 		smartport_error();
 		return 0x28;

@@ -52,7 +52,15 @@ static const Mode g_modes[] = {
 	{ "part", "in.hdv",     7,  1, 0 },
 	{ "as",   "dir/x.applesingle", 7, -1, 1600 },
 	{ "dynw", "writes",     7, -1, 1600 },
+	{ "smpt", "calls",      7, -1, 0 },
 };
+
+// smpt: the input is a list of guest SmartPort and ProDOS block calls, made
+//  against a plain image in s7d1 and a compressed one (held in RAM) in s7d2
+#define CALL_SIZE	16	// entry point, command, then its parameters
+
+extern Engine_reg engine;
+extern int g_rom_version;
 
 static char g_dir[256], g_path[600], g_mount[600];
 
@@ -168,11 +176,90 @@ run_writes(const Mode *m)
 }
 
 static void
+poke(word32 addr, const byte *bptr, int len)
+{
+	int	i;
+
+	for(i = 0; i < len; i++) {
+		set_memory_c(addr + i, bptr[i], 0);
+	}
+}
+
+static void
+run_calls(void)
+{
+	static byte rec[FUZZ_MAX];
+	static const byte image[280 * 512];
+	const byte *r;
+	struct stat sb;
+	char	po[600], gz[600];
+	size_t	len, pos;
+	ssize_t	ret;
+	int	fd;
+
+	fd = open(g_path, O_RDONLY);
+	ret = (fd < 0) ? 0 : read(fd, rec, sizeof(rec));
+	close(fd);
+	len = (ret < 0) ? 0 : (size_t)ret;
+
+	// The plain image is rewritten each run, since calls modify it
+	snprintf(po, sizeof(po), "%s/plain.po", g_dir);
+	snprintf(gz, sizeof(gz), "%s/packed.2mg.gz", g_dir);
+	fd = open(po, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if(write(fd, image, sizeof(image)) != sizeof(image)) {
+		exit(1);
+	}
+	close(fd);
+	insert_disk(7, 0, po, 0, 0, -1, 0);
+	insert_disk(7, 1, gz, 0, 0, -1, 0);
+	if(!iwm_get_dsk_from_slot_drive(7, 1)->raw_data) {
+		fprintf(stderr, "compressed image did not mount\n");
+		exit(1);
+	}
+
+	fixed_memory_ptrs_init();
+	g_rom_version = 3;
+	memory_ptr_init();
+	setup_pageinfo();
+
+	for(pos = 0; pos + CALL_SIZE <= len && pos < 64 * CALL_SIZE;
+							pos += CALL_SIZE) {
+		r = &rec[pos];
+		engine.psr = 0x130;
+		engine.direct = 0;
+		engine.kpc = 0xc70d;
+		if(r[0] & 1) {
+			poke(0x42, &r[2], 6);
+			do_c70a(0);
+		} else {
+			// JSR, then the command byte and command list address
+			poke(0x1f1, (const byte *)"\xff\x02", 2);
+			poke(0x300, &r[1], 1);
+			poke(0x301, (const byte *)"\x00\x10\x00", 3);
+			poke(0x1000, &r[2], 14);
+			engine.stack = 0x1f0;
+			do_c70d(0);
+		}
+	}
+
+	iwm_eject_disk(iwm_get_dsk_from_slot_drive(7, 0));
+	iwm_eject_disk(iwm_get_dsk_from_slot_drive(7, 1));
+	if(stat(po, &sb) || sb.st_size != 280 * 512) {
+		fprintf(stderr, "image changed size\n");
+		abort();
+	}
+}
+
+static void
 run_one(const Mode *m)
 {
 	Disk	*dsk;
 	int	i;
 
+	if(!strcmp(m->name, "smpt")) {
+		run_calls();
+		return;
+	}
 	if(!strcmp(m->name, "dynw")) {
 		run_writes(m);
 		return;
@@ -395,6 +482,12 @@ main(int argc, char **argv)
 		snprintf(g_mount, sizeof(g_mount), "%s/box/dir", g_dir);
 	}
 	iwm_init();
+	if(!strcmp(mode, "smpt")) {
+		// insert_disk() opens the .gz by name, from the work directory
+		len = read_file("smpt.2mg.gz", buf);
+		snprintf(name, sizeof(name), "%s/packed.2mg.gz", g_dir);
+		write_file(name, buf, len);
+	}
 
 	if(replay) {
 		len = read_file(argv[3], buf);

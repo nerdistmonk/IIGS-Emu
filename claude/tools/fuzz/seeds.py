@@ -100,3 +100,28 @@ def applesingle(entries):
 
 w('as', applesingle([(1, pat(1500)), (2, pat(700)), (9, bytes(32))]))
 w('as-v1', applesingle([(1, pat(100)), (7, b'ProDOS' + bytes(10))]))
+
+
+def smartport(cmd, unit, block=2, code=0, count=3):
+    ext = cmd & 0x40
+    plist = bytes([count, unit]) + struct.pack('<I' if ext else '<H', 0x2000)
+    if cmd & 0x3f in (0, 4):
+        plist += bytes([code])
+    else:
+        plist += struct.pack('<I', block)[:4 if ext else 3]
+    return bytes([0, cmd]) + plist.ljust(14, b'\0')
+
+
+def prodos(cmd, unit, block=2):
+    return (bytes([1, 0, cmd, unit]) + struct.pack('<HH', 0x2000, block)
+            ).ljust(16, b'\0')
+
+
+w('smpt', b''.join(
+    [smartport(c, u, code=s) for c in (0, 0x40) for u in (0, 1, 2)
+     for s in (0, 3)] +
+    [smartport(c, u) for c in (1, 2, 0x41, 0x42) for u in (1, 2)] +
+    [smartport(3, 1, count=1), smartport(4, 1, code=0)]))
+w('smpt-prodos', b''.join(prodos(c, u) for c in (0, 1, 2, 3)
+                          for u in (0x70, 0xf0)))
+open('smpt.2mg.gz', 'wb').write(gzip.compress(img2(1, pat(16 * 512))))
