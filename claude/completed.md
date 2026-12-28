@@ -1,20 +1,6 @@
 # completed
 
-Finished or dropped work. The decisions here are the user's. Do not reverse them without asking. Open work is in `plan.md`.
-
-## Dropped or accepted by the user
-
-- Right-mouse bind discussion: dropped. Do not raise it again.
-- AppleWorks GS Edit>Copy and Edit>Paste make no Scrap Manager calls on any `$E1` entry, so the clipboard bridge does not cover them. Out of scope by decision.
-- FileWriter idle save does not cover continuous printing. With no 1 s gap between bytes, a crash or SIGKILL still loses the page. The user chose not to add a periodic save.
-- FileWriter ESC c has no direct test on the user's build. Accepted: WordPerfect sends ESC c at job start and mid-job, so the user's WordPerfect prints exercise it.
-- MyWord prints black. Its Color job sends only `ESC K 0` (72 commands, all digit 0), so this is not a FileWriter bug. Paint256 Color prints RGB after the `IW10C` reply.
-- SHR blocks text-page copy.
-- ESC c (soft reset) leaves the 8th bit Included (the manual says Ignore).
-- ESC m n reads one digit and ignores it (it also turns NLQ off, as ESC a 0 does). The user chose this over the manual, which conflicts on ESC m.
-- ESC ? reports no sheet-feeder flag.
-- High-ASCII MouseText (ESC Z) is not implemented.
-- After FF, a page-carry sits at the top, so text printed right after FF overlaps it. The user chose to keep this.
+Finished work. The decisions here are the user's. Do not reverse them without asking. Open work is in `plan.md`, "will not fix" items are in `unimplemented.md`.
 
 ## Config panel (commit `4ad843a`)
 
@@ -22,7 +8,7 @@ Finished or dropped work. The decisions here are the user's. Do not reverse them
 
 ## Clipboard bridge
 
-- Handles ASCII and Mac Roman text (`clipboard.c`). Design is in `claude/CLAUDE.md`, Clipboard.
+- Handles ASCII and Mac Roman text (`clipboard.c`).
 - Ctrl+Shift+V types one `?` per non-ASCII character, and waits for Ctrl and Shift to be released first.
 - Copy and paste are verified in WordPerfect, Hermes, and System 6.
 
@@ -46,7 +32,7 @@ Finished or dropped work. The decisions here are the user's. Do not reverse them
 
 The user's build prints correctly from Hermes and WordPerfect. Verification is ASan/UBSan and harness runs in the sandbox, not on hardware.
 
-- Code: `src/filewriter.c`, `src/filewriter_font.h`, and `write_png_gray1()` in `src/png_write.c`. Serial config value 4 selects FileWriter in both serial menus (`config.c`). Overview is in `claude/CLAUDE.md`, Input.
+- Code: `src/filewriter.c`, `src/filewriter_font.h`, and `write_png_gray1()` in `src/png_write.c`. Serial config value 4 selects FileWriter in both serial menus (`config.c`).
 - Output per page: a `.png` (pixel-faithful; 1-bit greyscale for black-only pages, RGB when any color ribbon printed) and a `.txt` (Mac Roman, CR line endings; `filewriter.c:12`). The `.txt` is written only if the page has ASCII text. Bitmap-only pages (ESC S/G, such as Hermes) get only the `.png`. The canvas is 1360×1584 px (8.5×11 in at 160×144 dpi). The 8th bit is included by default.
 - Flush: FF, page end, port close, normal quit (`filewriter_flush_all()`, `sdl_driver.c`), and any `exit()` (`fw_atexit`, `filewriter.c`).
 - Idle save: after `FW_IDLE_FRAMES` (60, about 1 s) with no byte, the in-progress page is saved under a stable stem (`fw_write_page`). Later saves overwrite the same files.

@@ -50,4 +50,5 @@
 - Ensure background tasks are closed cleanly after serving their purpose rather than being left in a hung state to ensure sandbox stability.
 - Projects must build free of warnings using (-Wall -Wextra -Wshadow -Wduplicated-cond -Wduplicated-branches -Wlogical-op -fanalyzer, ASan/UBSan and undefined behavior checks/fuzzing), this includes vendored code.
 - Extra warning checks are handled on a case by case basis due to noise (-Wformat=2 -Wnull-dereference -Wold-style-cast -Wuseless-cast -Wconversion, memory leak checks)
-- Projects should be built with -00 at first and then ultimately -02 since it reveals more warnings, we also release using -02.
+- Projects should be built with -O0 at first and then ultimately -O2 since it reveals more warnings, we also release using -O2.
+- Any external dependencies a project needs should always be the latest release versions, inform the user if the project has become outdated so appropriate fixes can be made.
