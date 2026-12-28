@@ -4,6 +4,7 @@
 //  fuzz -g                     write woz seeds
 #define _GNU_SOURCE		// nftw
 #include "defc.h"
+#include "input_map.h"
 #include <dirent.h>
 #include <ftw.h>
 #include <grp.h>
@@ -53,6 +54,8 @@ static const Mode g_modes[] = {
 	{ "as",   "dir/x.applesingle", 7, -1, 1600 },
 	{ "dynw", "writes",     7, -1, 1600 },
 	{ "smpt", "calls",      7, -1, 0 },
+	{ "cfg",  "in.cfg",     0, -1, 0 },
+	{ "imap", "in.map",     0, -1, 0 },
 };
 
 // smpt: the input is a list of guest SmartPort and ProDOS block calls, made
@@ -148,6 +151,17 @@ drop_root(void)
 		exit(1);
 	}
 }
+
+static void
+own(const char *path)
+{
+	if(!geteuid() && chown(path, NOBODY, NOBODY)) {
+		perror(path);
+		exit(1);
+	}
+}
+
+static size_t read_file(const char *path, byte *buf);
 
 static void
 run_writes(const Mode *m)
@@ -250,12 +264,62 @@ run_calls(void)
 	}
 }
 
+// Load the settings, save them, then load what was saved
+static void
+run_cfg(void)
+{
+	// kegs_init() sets up the memory map before reading the settings
+	fixed_memory_ptrs_init();
+	setup_pageinfo();
+	config_set_config_kegs_name(g_path);
+	config_init();
+	(void)config_write_config_kegs_file(0);
+	config_parse_config_kegs_file();
+}
+
+// A saved input map must load back to the same bindings
+static void
+run_imap(void)
+{
+	static byte first[FUZZ_MAX], second[FUZZ_MAX];
+	char	a[600], b[600];
+	size_t	len;
+
+	snprintf(a, sizeof(a), "%s/a.map", g_dir);
+	snprintf(b, sizeof(b), "%s/b.map", g_dir);
+	unlink(a);
+	unlink(b);
+	imap_init();
+	(void)imap_load_file(g_path);
+	if(imap_write_default_file(a)) {
+		return;
+	}
+	imap_init();
+	(void)imap_load_file(a);
+	if(imap_write_default_file(b)) {
+		return;
+	}
+	len = read_file(a, first);
+	if(read_file(b, second) != len || memcmp(first, second, len)) {
+		fprintf(stderr, "saved map differs after reload\n");
+		abort();
+	}
+}
+
 static void
 run_one(const Mode *m)
 {
 	Disk	*dsk;
 	int	i;
 
+	if(!strcmp(m->name, "cfg")) {
+		run_cfg();
+		return;
+	}
+	if(!strcmp(m->name, "imap")) {
+		run_imap();
+		return;
+	}
 	if(!strcmp(m->name, "smpt")) {
 		run_calls();
 		return;
@@ -435,7 +499,7 @@ main(int argc, char **argv)
 	FILE	*f;
 	dword64	execs;
 	pid_t	pid;
-	int	ncorpus, nkeys, status, pick, replay, i, novel, fd, dynw;
+	int	ncorpus, nkeys, status, pick, replay, i, novel, fd, dynw, lowpriv;
 
 	woz_crc_init();				// kegs_init() does this
 	if(argc == 2 && !strcmp(argv[1], "-g")) {
@@ -482,6 +546,11 @@ main(int argc, char **argv)
 		snprintf(g_mount, sizeof(g_mount), "%s/box/dir", g_dir);
 	}
 	iwm_init();
+	lowpriv = dynw || !strcmp(mode, "cfg");
+	if(lowpriv && chmod(g_dir, 0777)) {
+		perror(g_dir);
+		return 1;
+	}
 	if(!strcmp(mode, "smpt")) {
 		// insert_disk() opens the .gz by name, from the work directory
 		len = read_file("smpt.2mg.gz", buf);
@@ -494,6 +563,9 @@ main(int argc, char **argv)
 		write_file(g_path, buf, len);
 		if(dynw) {
 			reset_folder();
+		}
+		if(lowpriv) {
+			own(g_path);
 			drop_root();
 		}
 		run_one(m);
@@ -536,6 +608,9 @@ main(int argc, char **argv)
 		if(dynw) {
 			reset_folder();
 		}
+		if(lowpriv) {
+			own(g_path);
+		}
 		memset(g_map, 0, MAP_SIZE);
 		pid = fork();
 		if(pid == 0) {
@@ -547,7 +622,7 @@ main(int argc, char **argv)
 			setrlimit(RLIMIT_FSIZE, &lim);
 			signal(SIGXFSZ, SIG_IGN);
 			alarm(10);
-			if(dynw) {
+			if(lowpriv) {
 				drop_root();
 			}
 			run_one(m);

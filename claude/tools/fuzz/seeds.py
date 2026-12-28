@@ -124,4 +124,29 @@ w('smpt', b''.join(
     [smartport(3, 1, count=1), smartport(4, 1, code=0)]))
 w('smpt-prodos', b''.join(prodos(c, u) for c in (0, 1, 2, 3)
                           for u in (0x70, 0xf0)))
+w('cfg', b'''# comment
+s5d1 =
+s5d2 = #none.po
+s6d1 = none.dsk
+s7d1 = none.hdv
+s7d2 = :part name:none.hdv
+s7d3 = ;2:none.hdv
+s7d11 = @800:folder
+g_limit_speed = 2
+g_cfg_rom_path = ROM.03
+rom = ROM.01
+lastdir = /tmp
+bram1[00] = 00 00 00 01 00 00 0d 06 02 01 01 00 01 00 00 00
+bram3[f0] = ff ff ff ff ff ff ff ff ff ff ff ff 5d 09 f7 a3
+''')
+w('imap', b'''# comment
+key:A = adb:0x00
+ctrl+shift+key:F12 = action:reset
+key:0x29 = none
+mouse:RIGHT = butn:1
+wheel:UP = adb:0x3e
+pad:south = butn:0
+axis:leftx = pdl:0 invert
+axis:left_trigger = mouse:1
+''')
 open('smpt.2mg.gz', 'wb').write(gzip.compress(img2(1, pat(16 * 512))))

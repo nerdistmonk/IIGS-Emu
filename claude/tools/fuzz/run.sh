@@ -1,11 +1,11 @@
 #!/bin/sh
-# Fuzz the disk image readers, shared folder writes and guest block calls
-# under ASan/UBSan.
+# Fuzz the disk image readers, shared folder writes, guest block calls and the
+# config.kegs and input.map parsers under ASan/UBSan.
 # Usage: run.sh [SECONDS_PER_MODE] [WORKDIR]   (defaults: 60, /tmp/iigs-fuzz)
-# Needs gcc and SDL3 on the path (". claude/env/env.sh"). Fourteen modes run up
+# Needs gcc and SDL3 on the path (". claude/env/env.sh"). Sixteen modes run up
 # to two at a time. A failing input is saved as WORKDIR/crash/MODE-N; replay it
-# with "cd WORKDIR && ./fuzz -r MODE crash/MODE-N". As root, the dynw mode
-# drops to nobody so a bad write cannot damage the system.
+# with "cd WORKDIR && ./fuzz -r MODE crash/MODE-N". As root, the dynw and cfg
+# modes drop to nobody so a bad write cannot damage the system.
 secs=${1:-60}
 work=${2:-/tmp/iigs-fuzz}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -52,5 +52,6 @@ one zip zip.seed zip-stored.seed; wait
 one part part.seed & one as as.seed as-v1.seed; wait
 one dynw dynw-all.seed dynw-[0-9]*.seed &
 one smpt smpt.seed smpt-prodos.seed; wait
+one cfg cfg.seed & one imap imap.seed; wait
 rm -rf /dev/shm/fz-*
 grep -h 'FAIL\|execs' ./*.out

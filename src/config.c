@@ -1950,6 +1950,9 @@ cfg_parse_sxdx(char *buf, int pos, int len)
 		}
 		buf[pos] = 0;	/* null terminate partition name */
 		pos++;
+		if(pos >= len) {
+			return;		// No filename after the name
+		}
 	}
 	c = buf[pos];
 	if((c == ';') || (c == '@')) {
@@ -1957,7 +1960,11 @@ cfg_parse_sxdx(char *buf, int pos, int len)
 		// ; - partition number;  @ - Dynamic ProDOS dir size
 		part_num = 0;
 		while((pos < len) && (buf[pos] != ':')) {
-			part_num = (10*part_num) + buf[pos] - '0';
+			// Stop growing well past any real size, before overflow
+			if((buf[pos] >= '0') && (buf[pos] <= '9') &&
+						(part_num < 1000000)) {
+				part_num = (10*part_num) + buf[pos] - '0';
+			}
 			pos++;
 		}
 		pos++;
