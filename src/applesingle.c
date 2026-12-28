@@ -301,9 +301,9 @@ applesingle_from_unix(Disk *dsk, Dynapro_file *fileptr, byte *fptr,
 			bptr[9] = 1;
 			bptr[9 + 18] = 2;
 			for(j = 0; j < 16; j++) {
-				bptr[10 + j] = (j < length) ?
+				bptr[10 + j] = ((word32)j < length) ?
 							fptr[offset + j] : 0;
-				bptr[10 + 18 + j] = (16 + j < length) ?
+				bptr[10 + 18 + j] = ((word32)(16 + j) < length) ?
 							fptr[offset + 16 + j] : 0;
 			}
 			break;

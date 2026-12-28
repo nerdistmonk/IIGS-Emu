@@ -1977,21 +1977,11 @@ adb_maybe_virtual_key_update(int a2code, int is_up)
 		autopoll = 1;
 	}
 
-	if(is_up) {
-		if(!autopoll) {
-			/* no auto keys, generate SRQ! */
-			adb_kbd_reg0_data(a2code, is_up);
-		} else {
-			adb_virtual_key_update(a2code, is_up);
-		}
+	if(!autopoll) {
+		/* no auto keys, generate SRQ! */
+		adb_kbd_reg0_data(a2code, is_up);
 	} else {
-		if(!autopoll) {
-			/* no auto keys, generate SRQ! */
-			adb_kbd_reg0_data(a2code, is_up);
-		} else {
-			/* was up, now down */
-			adb_virtual_key_update(a2code, is_up);
-		}
+		adb_virtual_key_update(a2code, is_up);
 	}
 }
 

@@ -470,7 +470,7 @@ do_c70a(word32 arg0)
 		arg0, cmd, prodos_unit, buf, blk);
 
 	unit = 0 + (prodos_unit >> 7);		// units 0,1
-	if((prodos_unit & 0x7f) != (slot << 4)) {
+	if((prodos_unit & 0x7f) != (word32)(slot << 4)) {
 		unit += 2;			// units 2,3
 	}
 

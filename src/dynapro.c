@@ -2030,7 +2030,7 @@ dynapro_prep_image(Disk *dsk, const char *dir_path, word32 num_blocks)
 		bptr[pos] |= (0x80U >> (ui & 7));
 	}
 
-	infoptr = calloc(sizeof(Dynapro_info), 1);
+	infoptr = calloc(1, sizeof(Dynapro_info));
 	if(!infoptr) {
 		return 0;
 	}

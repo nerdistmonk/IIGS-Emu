@@ -28,6 +28,12 @@ Finished work. The decisions here are the user's. Do not reverse them without as
 - Harness programs (hand-written 65816): text copy and paste, PutScrap CR→LF with high-bit mask, append, and hotkey isolation.
 - FileWriter, user's build: Hermes Print produces a page, and WordPerfect prints correctly. A WordPerfect job followed by a Print Shop job starts a new sheet. Sandbox results are under FileWriter.
 
+## Spit shine
+
+- Cleared the 8 non-analyzer warnings under the full warning flags (GCC 16.2.0).
+- Status line 3 fits the 80 visible columns, so "Emulated state suspect" is no longer cut off.
+- "Code: Yellow" after Control-Reset at "Check startup device" is left as is. ROM 03's Scrap Manager BootInit (toolset $16) gets a junk work area pointer and touches nonexistent bank $D7. It also happens without the clipboard bridge (before `492ea00`), and not after Control-Reset from the GS/OS desktop.
+
 ## FileWriter virtual printer
 
 The user's build prints correctly from Hermes and WordPerfect. Verification is ASan/UBSan and harness runs in the sandbox, not on hardware.

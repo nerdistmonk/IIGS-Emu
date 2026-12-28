@@ -554,7 +554,7 @@ iwm_touch_switches(int loc, dword64 dfcyc)
 			break;
 		case 0xa:
 		case 0xb:
-			if(((state >> IWM_BIT_DRIVE_SEL) & 1) != on) {
+			if(((state >> IWM_BIT_DRIVE_SEL) & 1) != (word32)on) {
 				iwm_flush_cur_disk();
 			}
 			state &= (~IWM_STATE_DRIVE_SEL);
@@ -1452,7 +1452,8 @@ iwm_get_raw_bits(Disk *dsk, word32 bit_pos, int num_bits, dword64 *dsyncs_ptr)
 		if((sync < 8) && (sync >= (8 - bits))) {	// MSB is here
 			sync = sync - (8 - bits);
 			sync = sync + total_bits;
-			if((sync_pos < 64) && (sync != (sync_dval & 0xff))){
+			if((sync_pos < 64) &&
+					((dword64)sync != (sync_dval & 0xff))) {
 				sync_dval |= ((dword64)sync & 0xff) << sync_pos;
 				sync_pos += 8;
 			}
@@ -2244,7 +2245,7 @@ iwm_denib_track525(Disk *dsk, word32 qtr_track, byte *outbuf)
 		}
 
 		/* see what sector it is */
-		if(track != (qtr_track >> 2) || (phys_sec < 0) ||
+		if((word32)track != (qtr_track >> 2) || (phys_sec < 0) ||
 							(phys_sec > 15)) {
 			printf("Track %02x bad since track: %02x, sec: %02x\n",
 				qtr_track>>2, track, phys_sec);
