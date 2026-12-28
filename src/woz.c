@@ -483,6 +483,10 @@ woz_malloc(byte *wozptr, word32 woz_size)
 	}
 	if(!wozptr) {
 		wozptr = malloc(12);
+		if(!wozptr) {
+			fprintf(stderr, "Out of memory\n");
+			exit(1);
+		}
 		woz_append_bytes(wozptr, &g_woz_hdr_bytes[0], 12);
 		wozinfo_ptr->wozptr = wozptr;
 		wozinfo_ptr->woz_size = 12;
@@ -1063,6 +1067,11 @@ woz_remove_a_track(Disk *dsk, word32 qtr_track)
 	printf("woz_remove_track: %s qtr_track:%03x\n", dsk->name_ptr,
 								qtr_track);
 	trkptr = &(dsk->trks[qtr_track]);
+	if(trkptr->track_bits && (trkptr->unix_len == 0)) {
+		// Never written into the WOZ image, so raw_bptr is ours
+		free(trkptr->raw_bptr);
+		trkptr->raw_bptr = 0;
+	}
 	trkptr->track_bits = 0;		// Track invalid
 
 	woz_set_reparse(dsk);
@@ -1080,6 +1089,9 @@ woz_add_a_track(Disk *dsk, word32 qtr_track)
 	// Return track_bits for the new track
 
 	trkptr = &(dsk->trks[qtr_track]);
+
+	// A removed track keeps its sync_ptr until the next reparse
+	free(trkptr->sync_ptr);
 
 	other_trkptr = 0;
 	if((qtr_track > 0) && (trkptr[-1].track_bits > 0)) {
@@ -1110,13 +1122,17 @@ woz_add_a_track(Disk *dsk, word32 qtr_track)
 		track_bits = iwm_get_default_track_bits(dsk, qtr_track);
 		raw_bytes = (track_bits + 7) >> 3;
 		trkptr->track_bits = track_bits;
-		trkptr->raw_bptr = malloc(raw_bytes + 8);
-		trkptr->sync_ptr = malloc(raw_bytes + 8);
+		bptr = malloc(raw_bytes + 8);
+		sync_ptr = malloc(raw_bytes + 8);
+		if(!bptr || !sync_ptr) {
+			fprintf(stderr, "Out of memory\n");
+			exit(1);
+		}
+		trkptr->raw_bptr = bptr;
+		trkptr->sync_ptr = sync_ptr;
 		printf(" add a track, raw_bptr:%p sync_ptr:%p size:%08x\n",
 			trkptr->raw_bptr, trkptr->sync_ptr, raw_bytes + 8);
 
-		bptr = trkptr->raw_bptr;
-		sync_ptr = trkptr->sync_ptr;
 		for(i = 0; i < raw_bytes; i++) {
 			val = ((i >> 6) ^ i) & 0x7f;
 			if(((val & 0xf0) == 0) || ((val & 0x0f) == 0)) {

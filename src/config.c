@@ -3037,6 +3037,8 @@ config_file_to_pipe(Disk *dsk, const char *cmd_ptr, const char *name_ptr)
 	bufsize = 32*1024*1024;
 	bufptr = malloc(bufsize);
 	if(bufptr == 0) {
+		close(output_pipe[0]);
+		close(output_pipe[1]);
 		return;
 	}
 	pos = 0;

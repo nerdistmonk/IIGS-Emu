@@ -2068,13 +2068,18 @@ kegs_vprintf(const char *fmt, va_list ap)
 	int	len, ret;
 
 	bufptr = malloc(4096);
+	if(!bufptr) {
+		return 0;
+	}
 	ret = vsnprintf(bufptr, 4090, fmt, ap);
 
 	len = (int)strlen(bufptr);
 	if(g_fatal_log >= 0 && g_fatal_log < MAX_FATAL_LOGS) {
 		buf2ptr = malloc(len+1);
-		memcpy(buf2ptr, bufptr, len+1);
-		g_fatal_log_strs[g_fatal_log++] = buf2ptr;
+		if(buf2ptr) {
+			memcpy(buf2ptr, bufptr, len+1);
+			g_fatal_log_strs[g_fatal_log++] = buf2ptr;
+		}
 	}
 	(void)must_write(1, (byte *)bufptr, len);
 	if(g_debug_file_fd >= 0) {
@@ -2130,6 +2135,11 @@ kegs_malloc_str(const char *in_str)
 
 	len = (int)strlen(in_str) + 1;
 	str = malloc(len);
+	if(!str) {
+		// No caller can carry on without the string
+		fprintf(stderr, "Out of memory\n");
+		exit(1);
+	}
 	memcpy(str, in_str, len);
 
 	return str;

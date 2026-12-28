@@ -284,10 +284,12 @@ dynapro_malloc_file(char *path_ptr, dword64 *dsize_ptr, int extra_size)
 	dsize = cfg_get_fd_size(fd);
 
 	if((size_t)(dsize + extra_size) != (dsize + extra_size)) {
+		close(fd);
 		return 0;
 	}
 	bptr = malloc((size_t)(dsize + extra_size));
 	if(bptr == 0) {
+		close(fd);
 		return bptr;
 	}
 	// printf("dynapro_malloc_file %p, size:%08lld\n", bptr, dsize);
@@ -1933,6 +1935,12 @@ dynapro_file_from_unix(Disk *dsk, Dynapro_file *fileptr)
 	word32	storage_type, blocks_out, dir_byte;
 
 	fptr = dynapro_malloc_file(fileptr->unix_path, &dsize, 0x200);
+	if(fptr == 0) {
+		// Not via dynapro_error: its 80-byte buffer would cut the path
+		fprintf(stderr, "Dynapro error: could not read file: %s\n",
+						fileptr->unix_path);
+		return 0;
+	}
 	fileptr->eof = (word32)dsize;
 #if 0
 	printf("file_from_unix %s, size:%08llx, file_type:%02x, dir_byte:"
@@ -2040,6 +2048,9 @@ dynapro_prep_image(Disk *dsk, const char *dir_path, word32 num_blocks)
 	infoptr->damaged = 0;
 	if((infoptr->root_path == 0) || (infoptr->block_map_ptr == 0)) {
 		dynapro_error(dsk, "Could not allocate memory!\n");
+		free(infoptr->root_path);
+		free(infoptr->block_map_ptr);
+		free(infoptr);
 		return 0;
 	}
 	dsk->dynapro_info_ptr = infoptr;

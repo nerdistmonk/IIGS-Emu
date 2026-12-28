@@ -534,12 +534,16 @@ unshk_dsk_raw_data(Disk *dsk)
 		return;			// Too large
 	}
 
+	compr_size = (int)save_raw_dsize;
+	cptr = malloc(compr_size + 0x1000);
+	if(!cptr) {
+		return;			// Leave dsk as it was
+	}
+
 	dsk->fd = -1;
 	dsk->raw_data = 0;
 	dsk->raw_dsize = 0;
 
-	compr_size = (int)save_raw_dsize;
-	cptr = malloc(compr_size + 0x1000);
 	for(i = 0; i < 0x1000; i++) {
 		cptr[compr_size + i] = 0;
 	}
