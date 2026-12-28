@@ -8,7 +8,7 @@ An Apple II Family Emulator derived from GSPlus/KEGS lineage.
 - IIGS-Emu design by R.Shaklfrd (nerdistmonk).
 - IIGS-Emu programming by Claude Haiku.
 
-Note: Claude is my development partner is all of my projects, acting as the
+Note: Claude is my development partner in all of my projects, acting as the
 team's programmer while I act as the team's designer, project lead and Q/A.
 I care immensely about the quality of my workmanship and do not ship broken
 slop, the stuff I make is stuff I use on my own workstation.
