@@ -40,7 +40,6 @@
 ## Open Items (Bugs/Decisions go here)
 
 - Toolbox hook: the `$E1000x` user dispatch vectors (`$E10008`, `$E1000C`) are not covered. Static scans show them in MAZER.II, but whether they carry Scrap calls is unverified.
-- TEXT scrap encoding is not stated in any Toolbox reference (Vol. 2 pp.341–357, and none mention Mac Roman). The Mac Roman reading rests on the GS/OS Reference's extended-ASCII note and on Copy bytes seen at runtime (`$8E` for é).
 - Other GS/OS apps' Copy and Paste are untested.
 
 ## How to work on it

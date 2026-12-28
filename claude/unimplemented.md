@@ -17,6 +17,7 @@ Dropped or accepted by the user ("will not fix"). The decisions here are the use
 
 - AppleWorks GS Edit>Copy and Edit>Paste make no Scrap Manager calls on any `$E1` entry, so the clipboard bridge does not cover them. Out of scope by decision.
 - SHR blocks text-page copy.
+- TEXT scrap encoding is not stated in any Toolbox reference (Vol. 2 pp.341–357, and none mention Mac Roman). The Mac Roman reading rests on the GS/OS Reference's extended-ASCII note and on Copy bytes seen at runtime (`$8E` for é). Accepted as is, unless a reference turns up.
 
 ## Mouse and gamepad
 
