@@ -569,14 +569,19 @@ undeflate_dynamic_table(byte *cptr, word32 *bit_pos_ptr, byte *cptr_base)
 			printf("Bad repeat value\n");
 			return 0;
 		}
+		if((code_pos + repeat) > total_codes_needed) {
+			printf("Too many codes: %03x, needed %03x\n",
+				code_pos + repeat, total_codes_needed);
+			return 0;
+		}
 		if(val >= 0x10) {
 			entry = 0;
 			if(val == 0x10) {		// Repeat prev entry
-				entry = code_list[code_pos - 1];
 				if(!code_pos) {
 					printf("Got repeat code 0x10 at 0!\n");
 					return 0;
 				}
+				entry = code_list[code_pos - 1];
 			}
 		}
 		for(i = 0; i < (int)repeat; i++) {
@@ -699,6 +704,10 @@ undeflate_block(Disk *dsk, byte *cptr, word32 *bit_pos_ptr, byte *cptr_base,
 			return 0;
 		}
 		cptr += 4;
+		if((cptr + len) > cptr_end) {
+			printf("Stored block is truncated\n");
+			return 0;
+		}
 		for(i = 0; i < (int)len; i++) {
 			*ucptr++ = *cptr++;
 		}
@@ -889,6 +898,10 @@ undeflate_gzip_header(Disk *dsk, byte *cptr, word32 compr_size)
 		xlen = cptr[0] + (cptr[1] * 256);
 		printf("FEXTRA XLEN is %d, skipping that many bytes\n", xlen);
 		cptr += 2 + xlen;
+		if(cptr >= cptr_end) {
+			printf("gzip header is truncated\n");
+			return 0;
+		}
 	}
 
 	if(flg & 8) {		// FNAME set
@@ -936,9 +949,9 @@ undeflate_gzip_header(Disk *dsk, byte *cptr, word32 compr_size)
 				break;
 			}
 			exp_crc = cptr[0] | (cptr[1] << 8) | (cptr[2] << 16) |
-						(cptr[3] << 24);
+						((word32)cptr[3] << 24);
 			len = cptr[4] | (cptr[5] << 8) | (cptr[6] << 16) |
-						(cptr[7] << 24);
+						((word32)cptr[7] << 24);
 			if(len != dsk->dimage_size) {
 				printf("Len mismatch: exp %08x != %08llx\n",
 							len, dsk->dimage_size);
@@ -989,15 +1002,21 @@ undeflate_gzip(Disk *dsk, const char *name_str)
 		// > 2GB...too big for this code
 		printf("gzip file is too large\n");
 		dsk->fd = -1;
+		close(fd);
 		return;
 	}
 	compr_size = (word32)compr_dsize;
 
 	cptr = malloc(compr_size + 0x1000);
+	if(!cptr) {
+		close(fd);
+		return;
+	}
 	for(i = 0; i < 0x1000; i++) {
 		cptr[compr_size + i] = 0;
 	}
 	dret = cfg_read_from_fd(fd, cptr, 0, compr_size);
+	close(fd);
 	if(dret != compr_size) {
 		compr_size = 0;		// Make header searching fail
 	}
@@ -1123,12 +1142,16 @@ undeflate_zipfile(Disk *dsk, int fd, dword64 dlocal_header_off,
 	compr_doffset = dlocal_header_off + 30 + name_len + extra_len;
 
 	cptr = undeflate_malloc(compr_dsize + 0x1000);
+	if(!cptr) {
+		return -1;
+	}
 	for(i = 0; i < 0x1000; i++) {
 		cptr[compr_dsize + i] = 0;
 	}
 
 	dret = cfg_read_from_fd(fd, cptr, compr_doffset, compr_dsize);
 	if(dret != compr_dsize) {
+		free(cptr);
 		return -1;
 	}
 	dsk->raw_dsize = uncompr_dsize;
@@ -1292,6 +1315,9 @@ undeflate_zipfile_make_list(int fd)
 	}
 
 	dirptr = undeflate_malloc(dir_dsize);
+	if(!dirptr) {
+		return 0;
+	}
 	dret = cfg_read_from_fd(fd, dirptr, dir_doff, dir_dsize);
 	if(dret != dir_dsize) {
 		printf("Couldn't read central dir\n");
@@ -1309,6 +1335,10 @@ undeflate_zipfile_make_list(int fd)
 #endif
 		if(ent >= entries) {
 			break;		// all done
+		}
+		if((pos + 46UL) > dir_dsize) {
+			printf("Truncated central dir entry\n");
+			break;
 		}
 		good = 1;
 		for(i = 0; i < 4; i++) {
@@ -1348,9 +1378,14 @@ undeflate_zipfile_make_list(int fd)
 			printf("Working on ex_off:%d out of %d\n", ex_off,
 								extra_len);
 #endif
+			if((pos + 46UL + name_len + ex_off + 4) > dir_dsize) {
+				printf("Corrupt extra info entry\n");
+				add_it = 0;
+				break;
+			}
 			this_id = cfg_get_le16(&bptr[ex_off]);
 			this_size = cfg_get_le16(&bptr[ex_off + 2]);
-			if((this_size + ex_off + pos + 46UL + name_len) >
+			if((this_size + ex_off + 4 + pos + 46UL + name_len) >
 								dir_dsize) {
 				printf("Corrupt ZIP64 extra info entry\n");
 				add_it = 0;
@@ -1360,7 +1395,7 @@ undeflate_zipfile_make_list(int fd)
 			if(this_id == 0x0001) {
 				tmp_off = 0;
 				bptr2 = &(bptr[ex_off]);
-				while(tmp_off < this_size) {
+				while((tmp_off + 8) <= this_size) {
 					dval = cfg_get_le64(bptr2);
 #if 0
 					printf("tmp_off %d of %d, dval:"
@@ -1381,7 +1416,7 @@ undeflate_zipfile_make_list(int fd)
 						add_it = 0;
 					}
 					tmp_off += 8;
-					bptr += 8;
+					bptr2 += 8;
 				}
 			}
 			ex_off += this_size;

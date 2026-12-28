@@ -35,12 +35,14 @@
 - `claude/tools/`:
   - `mkhex.py BIN START`: prints a binary as monitor hex lines (`ADDR: XX ...`, CR-separated). START is hex.
   - `prodos_tool.py IMAGE CMD`: reads ProDOS `.po`/`.hdv` images. Commands: `ls`, `get NAME OUTFILE`, `find PATTERN`, `tools NAME...`, and the Toolbox-call scans `scan`, `scrap`, `le`.
+  - `fuzz/run.sh [SECONDS] [WORKDIR]`: coverage-guided fuzzing of the disk image readers (GCC `trace-pc`, ASan/UBSan). `seeds.py` makes the starting images. Usage and replay are in the script header.
 
 ## Open Items (Bugs/Decisions go here)
 
 - Toolbox hook: the `$E1000x` user dispatch vectors (`$E10008`, `$E1000C`) are not covered. Static scans show them in MAZER.II, but whether they carry Scrap calls is unverified.
 - TEXT scrap encoding is not stated in any Toolbox reference (Vol. 2 pp.341–357, and none mention Mac Roman). The Mac Roman reading rests on the GS/OS Reference's extended-ASCII note and on Copy bytes seen at runtime (`$8E` for é).
 - Other GS/OS apps' Copy and Paste are untested.
+- ZIP64 central directory (`undeflate_zipfile_make_list`): by reading, the extra field's compressed and uncompressed sizes are taken in the reverse of the ZIP spec's order. Not reproduced.
 - A leading `# ` was lost once in an 8 MHz keystroke paste. Not reproduced.
 - Config panel keys: the disk picker's Z (DynaPro) and A (mount all) read keys from the ADB panel queue (`adb.c:1844`), which uses the emulator's key-code table. A user remap of `z` or `a` in `input.map` changes what the picker sees. The user wants menu input routed through SDL instead. Not started, and the approach is not agreed.
 

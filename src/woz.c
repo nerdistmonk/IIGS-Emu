@@ -118,7 +118,7 @@ woz_check_file(Disk *dsk)
 	wozptr = wozinfo_ptr->wozptr;
 	crc = woz_calc_crc32(wozptr, woz_size, 12);
 	mem_crc = wozptr[8] | (wozptr[9] << 8) | (wozptr[10] << 16) |
-							(wozptr[11] << 24);
+							((word32)wozptr[11] << 24);
 	if(crc != mem_crc) {
 		halt_printf("WOZ CRC calc:%08x, from mem:%08x\n", crc, mem_crc);
 	}
@@ -152,6 +152,9 @@ woz_check_file(Disk *dsk)
 	free(newwozptr);
 	printf("Woz check file complete.  mem %08x vs fd %08x\n", crc, crcnew);
 
+	if(!dsk->cur_trk_ptr) {
+		return;			// No track selected
+	}
 	bptr = dsk->cur_trk_ptr->raw_bptr;
 	printf("dsk->cur_trk_ptr->raw_bptr = %p.  offset:%d\n", bptr,
 			(int)(bptr - wozptr));
@@ -422,11 +425,14 @@ woz_parse_header(Disk *dsk)
 	printf("WOZ version: %d\n", version);
 	pos = 12;
 	while(pos < (int)woz_size) {
+		if((pos + 8) > (int)woz_size) {
+			return 0;		// No room for a chunk header
+		}
 		bptr = &(wozptr[pos]);
 		chunk_id = bptr[0] | (bptr[1] << 8) | (bptr[2] << 16) |
-				(bptr[3] << 24);
+				((word32)bptr[3] << 24);
 		size = bptr[4] | (bptr[5] << 8) | (bptr[6] << 16) |
-							(bptr[7] << 24);
+							((word32)bptr[7] << 24);
 		pos += 8;
 		printf("chunk_id: %08x, size:%08x\n", chunk_id, size);
 		if(((pos + size) > woz_size) || (size < 8) ||
@@ -632,6 +638,9 @@ woz_open(Disk *dsk, dword64 dfcyc)
 		printf("size: %d\n", woz_size);
 
 		wozptr = malloc(woz_size);
+		if(!wozptr) {
+			return 0;
+		}
 		doff = cfg_read_from_fd(fd, wozptr, 0, woz_size);
 		if(doff != woz_size) {
 			close(fd);
@@ -647,7 +656,7 @@ woz_open(Disk *dsk, dword64 dfcyc)
 	}
 	crc = woz_calc_crc32(wozptr, woz_size, 12);
 	file_crc = wozptr[8] | (wozptr[9] << 8) | (wozptr[10] << 16) |
-							(wozptr[11] << 24);
+							((word32)wozptr[11] << 24);
 	if((crc != file_crc) && (file_crc != 0)) {
 		printf("Bad Woz CRC:%08x in file, calc:%08x\n", file_crc, crc);
 		return 0;

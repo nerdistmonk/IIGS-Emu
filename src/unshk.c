@@ -326,6 +326,10 @@ unshk_data(Disk *dsk, byte *cptr, word32 compr_size, byte *ucptr,
 			// Uncompressed
 			// printf("Uncompressed %02x.%02x.%02x....%d bytes\n",
 			//	cptr[0], cptr[1], cptr[2], len);
+			if((cptr + 0x1000) > end_cptr) {
+				printf("Truncated chunk\n");
+				return;
+			}
 			for(i = 0; i < 0x1000; i++) {
 				ucptr[i] = *cptr++;
 			}
@@ -337,6 +341,10 @@ unshk_data(Disk *dsk, byte *cptr, word32 compr_size, byte *ucptr,
 	printf("cptr:%p, end_cptr:%p, uncompr_size:%08x\n", cptr, end_cptr,
 								uncompr_size);
 	if(thread_format != 3) {		// LZW/1
+		if(ucptr < end_ucptr) {
+			printf("Truncated LZW/1 data\n");
+			return;
+		}
 		crc = unshk_calc_crc(ucptr - uncompr_size, uncompr_size, 0);
 		//printf("LZW/1 calc CRC %04x vs CRC %04x\n", crc, chunk_crc);
 		if(crc != chunk_crc) {
@@ -401,9 +409,13 @@ unshk_parse_header(Disk *dsk, byte *cptr, int compr_size, byte *base_cptr)
 		//  5.25" DOS 3.3 disks...block size must be 512 to equal 140K.
 		disk_size = 140*1024;
 	}
-	if(disk_size < 140*1024) {
+	if((disk_size < 140*1024) ||
+			(((dword64)block_size * num_blocks) > (1ULL << 30))) {
 		printf("disk_size %dK is invalid\n", disk_size >> 10);
 		return;
+	}
+	if((attrib_count < 2) || (attrib_count > (cptr_end - cptr))) {
+		return;			// Corrupt
 	}
 	cptr += attrib_count;
 	filename_length = unshk_get_word2(&cptr[-2]);	// filename_length
@@ -413,7 +425,7 @@ unshk_parse_header(Disk *dsk, byte *cptr, int compr_size, byte *base_cptr)
 		// The data is in the same order as the header for the threads
 		// We ignore anything other than a data thread for SDK
 	for(i = 0; i < (int)total_threads; i++) {
-		if((dptr >= cptr_end) || (cptr >= cptr_end)) {
+		if((dptr >= cptr_end) || ((cptr + 16) > cptr_end)) {
 			return;
 		}
 		thread_class = unshk_get_word2(&cptr[0]);
@@ -431,6 +443,9 @@ unshk_parse_header(Disk *dsk, byte *cptr, int compr_size, byte *base_cptr)
 			// Disk image!
 			// LZW output is staged 0x1000 past ucptr, so pad by 0x2000
 			ucptr = malloc(thread_eof + 0x2000);
+			if(!ucptr) {
+				return;
+			}
 			unshk_data(dsk, dptr, comp_thread_eof, ucptr,
 					thread_eof, thread_format, base_cptr);
 			if(dsk->fd == 0) {
@@ -454,6 +469,7 @@ unshk_parse_header(Disk *dsk, byte *cptr, int compr_size, byte *base_cptr)
 			}
 			if(dsk->fd < 0) {
 				free(ucptr);
+				return;
 			} else {
 				// Real success, set raw_size
 				dsk->raw_dsize = thread_eof;
@@ -492,6 +508,10 @@ unshk(Disk *dsk, const char *name_str)
 	printf("size: %d\n", compr_size);
 
 	cptr = malloc(compr_size + 0x1000);
+	if(!cptr) {
+		close(fd);
+		return;
+	}
 	pos = 0;
 	for(i = 0; i < 0x1000; i++) {
 		cptr[compr_size + i] = 0;

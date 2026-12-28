@@ -96,7 +96,8 @@ byte g_prodos_block0[512] = {
 word32
 dynapro_get_word32(byte *bptr)
 {
-	return (bptr[3] << 24) | (bptr[2] << 16) | (bptr[1] << 8) | bptr[0];
+	return ((word32)bptr[3] << 24) | (bptr[2] << 16) | (bptr[1] << 8) |
+								bptr[0];
 }
 
 word32
@@ -210,6 +211,7 @@ dynapro_free_dynapro_info(Disk *dsk)
 	info_ptr = dsk->dynapro_info_ptr;
 	if(info_ptr) {
 		free(info_ptr->root_path);
+		free(info_ptr->block_map_ptr);
 
 		dynapro_free_recursive_file(info_ptr->volume_ptr, 0);
 		info_ptr->volume_ptr = 0;

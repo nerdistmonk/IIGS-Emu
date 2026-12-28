@@ -2299,7 +2299,8 @@ insert_disk(int slot, int drive, const char *name, int ejected,
 	if(dsk->raw_data) {
 		// Just do a copy from raw_data
 		for(i = 0; i < 512; i++) {
-			buf_2img[i] = dsk->raw_data[i];
+			buf_2img[i] = ((dword64)i < dsk->raw_dsize) ?
+							dsk->raw_data[i] : 0;
 		}
 		dsize = dsk->raw_dsize;
 		if(!dsk->dynapro_info_ptr) {
@@ -2643,9 +2644,13 @@ cfg_partition_find_by_name_or_num(Disk *dsk, const char *in_partnamestr,
 
 	// We need to copy partnamestr up to the last / to g_cfg_part_path[],
 	//  and use just the end as the partition name.
-	cfg_strncpy(&g_cfg_part_path[0], in_partnamestr, CFG_PATH_MAX);
-	len = (int)strlen(in_partnamestr);
+	// A partition picked by number (";1:/path") has no name
 	partnamestr = in_partnamestr;
+	len = 0;
+	if(partnamestr) {
+		cfg_strncpy(&g_cfg_part_path[0], partnamestr, CFG_PATH_MAX);
+		len = (int)strlen(partnamestr);
+	}
 	for(i = len - 1; i >= 0; i--) {
 		c = g_cfg_part_path[i];
 		if(c == '/') {
@@ -2672,8 +2677,8 @@ cfg_partition_find_by_name_or_num(Disk *dsk, const char *in_partnamestr,
 	for(i = 0; i < g_cfg_partitionlist.last; i++) {
 		direntptr = &(g_cfg_partitionlist.direntptr[i]);
 		match = 0;
-		if((strcmp(partnamestr, direntptr->name) == 0) &&
-							(part_num < 0)) {
+		if((part_num < 0) &&
+				(strcmp(partnamestr, direntptr->name) == 0)) {
 			//printf("partition, match1, name:%s %s, part_num:%d\n",
 			//	partnamestr, direntptr->name, part_num);
 
@@ -2971,7 +2976,8 @@ cfg_get_le16(byte *bptr)
 word32
 cfg_get_le32(byte *bptr)
 {
-	return bptr[0] | (bptr[1] << 8) | (bptr[2] << 16) | (bptr[3] << 24);
+	return bptr[0] | (bptr[1] << 8) | (bptr[2] << 16) |
+						((word32)bptr[3] << 24);
 }
 
 dword64
@@ -3002,7 +3008,8 @@ cfg_get_be_word32(word32 *ptr)
 	byte	*bptr;
 
 	bptr = (byte *)ptr;
-	return (bptr[0] << 24) | (bptr[1] << 16) | (bptr[2] << 8) | bptr[3];
+	return ((word32)bptr[0] << 24) | (bptr[1] << 16) | (bptr[2] << 8) |
+								bptr[3];
 }
 
 void
