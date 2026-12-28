@@ -140,7 +140,18 @@ reserves only these host keys:
 The IIgs keys are named by their Apple II-era names, which map to the modern
 keys: **Open Apple** is **Command** (either side, the "clover" key), and
 **Closed Apple** is **Option** (either side). The Remap Controls menu lists them
-as Command and Option.
+as Command and Option. On a PC keyboard, **Command is the Windows (Super) key**
+and **Option is Alt**.
+
+There are two ways to copy and paste, and both use your computer's clipboard:
+
+| Keys | Use it for |
+|---|---|
+| **Windows + C** / **Windows + V** | Edit > Copy and Paste inside GS/OS applications |
+| **Ctrl + Shift + C** / **Ctrl + Shift + V** | BASIC and text screens: copy the screen, or type the clipboard in |
+
+Your desktop may claim some Windows-key shortcuts for itself. If so, use the
+application's Edit menu with the mouse.
 
 F1–F15 and the six navigation keys (Help/Insert, Home, Page Up, Forward Delete,
 End, Page Down) reach the IIgs as extended keyboard keys. They type no character
