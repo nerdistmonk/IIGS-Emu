@@ -2,7 +2,11 @@
 //  fuzz MODE SECONDS SEED...   fuzz, saving one input per distinct failure
 //  fuzz -r MODE FILE           replay one input (leak check runs at exit)
 //  fuzz -g                     write woz seeds
+#define _GNU_SOURCE		// nftw
 #include "defc.h"
+#include <dirent.h>
+#include <ftw.h>
+#include <grp.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
@@ -10,7 +14,7 @@
 
 #define MAP_SIZE	65536
 #define MAX_CORPUS	600
-#define MAX_INPUT	(2048 * 1024)
+#define FUZZ_MAX	(2048 * 1024)
 
 static byte *g_map;
 
@@ -47,9 +51,121 @@ static const Mode g_modes[] = {
 	{ "zip",  "in.zip",     7,  0, 0 },
 	{ "part", "in.hdv",     7,  1, 0 },
 	{ "as",   "dir/x.applesingle", 7, -1, 1600 },
+	{ "dynw", "writes",     7, -1, 1600 },
 };
 
 static char g_dir[256], g_path[600], g_mount[600];
+
+// dynw: the input is a list of guest block writes into a shared folder
+#define REC_SIZE	514		// le16 block number, then the block
+#define NOBODY		65534
+
+static int
+remove_one(const char *path, const struct stat *sb, int type, struct FTW *ftw)
+{
+	(void)sb;
+	(void)type;
+	return ftw->level ? remove(path) : 0;
+}
+
+static void
+add_file(const char *name, size_t len)
+{
+	static byte fill[4096];
+	char	path[700];
+	int	fd;
+
+	memset(fill, 'a', sizeof(fill));
+	snprintf(path, sizeof(path), "%s/%s", g_mount, name);
+	fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if(fd < 0 || write(fd, fill, len) != (ssize_t)len ||
+			(!geteuid() && fchown(fd, NOBODY, NOBODY))) {
+		perror(path);
+		exit(1);
+	}
+	close(fd);
+}
+
+// The shared folder sits alone in box/, so anything else appearing there
+//  has escaped from it
+static void
+reset_folder(void)
+{
+	char	box[600], sub[700];
+
+	snprintf(box, sizeof(box), "%s/box", g_dir);
+	mkdir(box, 0755);
+	nftw(box, remove_one, 16, FTW_DEPTH | FTW_PHYS);
+	snprintf(sub, sizeof(sub), "%s/sub", g_mount);
+	mkdir(g_mount, 0755);
+	mkdir(sub, 0755);
+	add_file("hello.txt", 20);
+	add_file("big.bin", 3000);
+	add_file("sub/inner.txt", 20);
+	if(!geteuid() && (chown(box, NOBODY, NOBODY) ||
+			chown(g_mount, NOBODY, NOBODY) ||
+			chown(sub, NOBODY, NOBODY))) {
+		perror("chown");
+		exit(1);
+	}
+}
+
+static int
+escaped(void)
+{
+	char	box[600];
+	struct dirent *ent;
+	DIR	*dir;
+	int	found = 0;
+
+	snprintf(box, sizeof(box), "%s/box", g_dir);
+	dir = opendir(box);
+	while(dir && (ent = readdir(dir))) {
+		if(strcmp(ent->d_name, ".") && strcmp(ent->d_name, "..") &&
+					strcmp(ent->d_name, "dir")) {
+			found = 1;
+		}
+	}
+	if(dir) {
+		closedir(dir);
+	}
+	return found;
+}
+
+static void
+drop_root(void)
+{
+	if(!geteuid() && (setgid(NOBODY) || setuid(NOBODY))) {
+		perror("drop_root");
+		exit(1);
+	}
+}
+
+static void
+run_writes(const Mode *m)
+{
+	static byte rec[FUZZ_MAX];
+	Disk	*dsk;
+	size_t	len, pos;
+	ssize_t	ret;
+	int	fd;
+
+	fd = open(g_path, O_RDONLY);
+	ret = (fd < 0) ? 0 : read(fd, rec, sizeof(rec));
+	close(fd);
+	len = (ret < 0) ? 0 : (size_t)ret;
+	insert_disk(m->slot, 0, g_mount, 0, 0, m->part_num, m->blocks);
+	dsk = iwm_get_dsk_from_slot_drive(m->slot, 0);
+	if(!dsk->dynapro_info_ptr) {
+		exit(1);
+	}
+	for(pos = 0; pos + REC_SIZE <= len; pos += REC_SIZE) {
+		dynapro_write(dsk, &rec[pos + 2],
+			(dword64)((rec[pos] + 256 * rec[pos + 1]) % m->blocks)
+								* 512, 512);
+	}
+	iwm_eject_disk(dsk);
+}
 
 static void
 run_one(const Mode *m)
@@ -57,6 +173,10 @@ run_one(const Mode *m)
 	Disk	*dsk;
 	int	i;
 
+	if(!strcmp(m->name, "dynw")) {
+		run_writes(m);
+		return;
+	}
 	insert_disk(m->slot, 0, g_mount, 0, 0, m->part_num, m->blocks);
 	dsk = iwm_get_dsk_from_slot_drive(m->slot, 0);
 	if(dsk->fd < 0 && !dsk->raw_data && !dsk->dynapro_info_ptr) {
@@ -102,7 +222,7 @@ read_file(const char *path, byte *buf)
 		perror(path);
 		exit(1);
 	}
-	ret = read(fd, buf, MAX_INPUT);
+	ret = read(fd, buf, FUZZ_MAX);
 	close(fd);
 	return (ret < 0) ? 0 : (size_t)ret;
 }
@@ -174,10 +294,48 @@ mutate(byte *buf, size_t len)
 	return len;
 }
 
+// Seeds are the folder's own directory, index and bitmap blocks: each one
+//  alone, then all of them together
+static void
+write_dynw_seeds(void)
+{
+	static byte all[64 * REC_SIZE];
+	Disk	*dsk;
+	char	name[32];
+	size_t	len;
+	int	block, i, count;
+
+	snprintf(g_dir, sizeof(g_dir), "/dev/shm/fz-seed");
+	snprintf(g_mount, sizeof(g_mount), "%s/box/dir", g_dir);
+	mkdir(g_dir, 0755);
+	reset_folder();
+	insert_disk(7, 0, g_mount, 0, 0, -1, 1600);
+	dsk = iwm_get_dsk_from_slot_drive(7, 0);
+	len = 0;
+	count = 0;
+	for(block = 2; block < 40; block++) {
+		for(i = 0; i < 512 && !dsk->raw_data[block * 512 + i]; i++) {
+		}
+		if(i == 512 || len >= sizeof(all)) {
+			continue;
+		}
+		all[len] = (byte)block;
+		all[len + 1] = 0;
+		memcpy(&all[len + 2], &dsk->raw_data[block * 512], 512);
+		snprintf(name, sizeof(name), "dynw-%d.seed", count++);
+		write_file(name, &all[len], REC_SIZE);
+		len += REC_SIZE;
+	}
+	write_file("dynw-all.seed", all, len);
+	printf("dynw: %d block seeds\n", count);
+	fflush(stdout);
+	iwm_eject_disk(dsk);
+}
+
 int
 main(int argc, char **argv)
 {
-	static byte *corpus[MAX_CORPUS], seen[MAP_SIZE], buf[MAX_INPUT];
+	static byte *corpus[MAX_CORPUS], seen[MAP_SIZE], buf[FUZZ_MAX];
 	static size_t corpus_len[MAX_CORPUS];
 	static char keys[200][300];
 	Disk	*dsk;
@@ -190,7 +348,7 @@ main(int argc, char **argv)
 	FILE	*f;
 	dword64	execs;
 	pid_t	pid;
-	int	ncorpus, nkeys, status, pick, replay, i, novel, fd;
+	int	ncorpus, nkeys, status, pick, replay, i, novel, fd, dynw;
 
 	woz_crc_init();				// kegs_init() does this
 	if(argc == 2 && !strcmp(argv[1], "-g")) {
@@ -212,6 +370,7 @@ main(int argc, char **argv)
 			fflush(stdout);
 			iwm_eject_disk(dsk);
 		}
+		write_dynw_seeds();
 		_exit(0);
 	}
 	replay = !strcmp(argv[1], "-r");
@@ -231,12 +390,24 @@ main(int argc, char **argv)
 	mkdir(name, 0755);
 	snprintf(g_path, sizeof(g_path), "%s/%s", g_dir, m->file);
 	snprintf(g_mount, sizeof(g_mount), "%s", m->blocks ? name : g_path);
+	dynw = !strcmp(mode, "dynw");
+	if(dynw) {
+		snprintf(g_mount, sizeof(g_mount), "%s/box/dir", g_dir);
+	}
 	iwm_init();
 
 	if(replay) {
 		len = read_file(argv[3], buf);
 		write_file(g_path, buf, len);
+		if(dynw) {
+			reset_folder();
+			drop_root();
+		}
 		run_one(m);
+		if(dynw && escaped()) {
+			printf("A file escaped the shared folder\n");
+			return 1;
+		}
 		return 0;
 	}
 
@@ -269,6 +440,9 @@ main(int argc, char **argv)
 		}
 		execs++;
 		write_file(g_path, buf, len);
+		if(dynw) {
+			reset_folder();
+		}
 		memset(g_map, 0, MAP_SIZE);
 		pid = fork();
 		if(pid == 0) {
@@ -280,10 +454,16 @@ main(int argc, char **argv)
 			setrlimit(RLIMIT_FSIZE, &lim);
 			signal(SIGXFSZ, SIG_IGN);
 			alarm(10);
+			if(dynw) {
+				drop_root();
+			}
 			run_one(m);
 			_exit(0);
 		}
 		waitpid(pid, &status, 0);
+		if(dynw && escaped()) {
+			status = 0x4f00;	// Fail: left the shared folder
+		}
 		novel = 0;
 		for(i = 0; i < MAP_SIZE; i++) {
 			// Bucket hit counts so loop depth counts as new

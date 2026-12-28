@@ -600,10 +600,28 @@ void
 dynapro_new_unix_path(Dynapro_file *fileptr, const char *path_str,
 						const char *name_str)
 {
+	char	safe[16];
+	int	len, c;
+	int	i;
+
+	// The name comes from the emulated disk, so it must not be able to
+	//  leave path_str.  Anything ProDOS doesn't allow becomes '_', as does
+	//  a leading '.' (which covers "." and "..")
+	len = fileptr->prodos_name[0] & 0xf;
+	for(i = 0; i < len; i++) {
+		c = name_str[i];
+		if(!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+				(c >= '0' && c <= '9') || (c == '.' && i))) {
+			c = '_';
+		}
+		safe[i] = c;
+	}
+	safe[len] = 0;
+
 	if(fileptr->unix_path) {
 		free(fileptr->unix_path);
 	}
-	dynapro_join_path_and_file(&g_dynapro_path_buf[0], path_str, name_str,
+	dynapro_join_path_and_file(&g_dynapro_path_buf[0], path_str, safe,
 							DYNAPRO_PATH_MAX);
 	dynatype_fix_unix_name(fileptr, &g_dynapro_path_buf[0],
 							DYNAPRO_PATH_MAX);
@@ -669,6 +687,18 @@ dynapro_process_write_dir(Disk *dsk, Dynapro_file *parent_ptr,
 
 	// The directory blocks have already been unmapped
 
+	if(!head_ptr) {
+		// A new subdirectory must not be one of its own ancestors, or
+		//  we would create host directories inside it forever
+		for(fileptr = parent_ptr; fileptr;
+					fileptr = fileptr->parent_ptr) {
+			if((fileptr->prodos_name[0] >= 0xe0) &&
+				(fileptr->key_block == (dir_byte >> 9))) {
+				printf("dir %s contains itself\n", str);
+				return 0;
+			}
+		}
+	}
 	// Then, walk the directory, noting if anything changed.  If new
 	//  files appear in the directory, add then to the chain.  We may need
 	//  to erase existing entries which no longer exist (or their directory
@@ -682,6 +712,11 @@ dynapro_process_write_dir(Disk *dsk, Dynapro_file *parent_ptr,
 	while(dir_byte) {
 		//printf("process_write_dir, dir_byte:%07x, prev_ptr:%p\n",
 		//			dir_byte, prev_ptr);
+		if(dir_byte >= dsk->dimage_size) {
+			printf("dir %s points past the end of the disk\n",
+							str);
+			return 0;
+		}
 		if((dir_byte & 0x1ff) == 4) {
 			// First entry in this block: check prev/next
 			tmp_byte = dir_byte & -0x200;		// Block align

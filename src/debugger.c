@@ -2109,16 +2109,16 @@ debug_add_output_chars(char *str)
 			}
 		}
 		pos = MY_MIN(pos, (PRINTF_BUF_SIZE - 1));
+		if(c == 0) {
+			g_debug_stage_pos = pos;
+			return;
+		}
 		if((c == '\n') || (pos >= (PRINTF_BUF_SIZE - 1))) {
 			g_debug_stage_buf[pos] = 0;
 			debug_add_output_string(&g_debug_stage_buf[0], pos);
 			pos = 0;
 			g_debug_stage_pos = 0;
 			continue;
-		}
-		if(c == 0) {
-			g_debug_stage_pos = pos;
-			return;
 		}
 		g_debug_stage_buf[pos++] = c;
 	}

@@ -35,7 +35,7 @@
 - `claude/tools/`:
   - `mkhex.py BIN START`: prints a binary as monitor hex lines (`ADDR: XX ...`, CR-separated). START is hex.
   - `prodos_tool.py IMAGE CMD`: reads ProDOS `.po`/`.hdv` images. Commands: `ls`, `get NAME OUTFILE`, `find PATTERN`, `tools NAME...`, and the Toolbox-call scans `scan`, `scrap`, `le`.
-  - `fuzz/run.sh [SECONDS] [WORKDIR]`: coverage-guided fuzzing of the disk image readers (GCC `trace-pc`, ASan/UBSan). `seeds.py` makes the starting images. Usage and replay are in the script header.
+  - `fuzz/run.sh [SECONDS] [WORKDIR]`: coverage-guided fuzzing of the disk image readers and DynaPro folder writes (GCC `trace-pc`, ASan/UBSan). `seeds.py` and `fuzz -g` make the starting inputs. Usage and replay are in the script header.
 
 ## Open Items (Bugs/Decisions go here)
 
