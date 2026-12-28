@@ -322,24 +322,17 @@ Cfg_menu g_cfg_serial_menu[] = {
 { "  Serial Mask   ,0,Send full 8-bit data,1,Mask off high bit",
 		KNMP(g_serial_mask[1]), CFGTYPE_INT },
 { "", 0, 0, 0, 0 },
-{ "Back to Main Config", g_cfg_main_menu, 0, 0, CFGTYPE_MENU },
-{ 0, 0, 0, 0, 0 },
-};
-
-Cfg_menu g_cfg_modem_menu[] = {
-{ "Virtual Modem Configuration", g_cfg_modem_menu, 0, 0, CFGTYPE_MENU },
-{ "Modem Speed Response Code          ,5,5 - CONNECT 1200,10,10 - CONNECT 2400,"
+{ "Virtual modem settings (both slots)", 0, 0, 0, 0 },
+{ "  Speed Response Code ,5,5 - CONNECT 1200,10,10 - CONNECT 2400,"
 		"12,12 - CONNECT 9600 (HAYES/Warp6),"
 		"13,13 - CONNECT 9600 (USR/HST),"
 		"14,14 - CONNECT 19200 (HAYES/Warp6),"
 		"28,28 - CONNECT 38400 (HAYES/Warp6)",
 		KNMP(g_serial_modem_response_code), CFGTYPE_INT },
-{ "Allow Modem incoming on 6501/6502  ,0,Outgoing only,"
-		"1,Incoming and outgoing (BBS)",
+{ "  Incoming on 6501/2  ,0,Outgoing only,1,Incoming and outgoing (BBS)",
 		KNMP(g_serial_modem_allow_incoming), CFGTYPE_INT },
-{ "Send Telnet Escape codes           ,0,Disable Telnet,1,Send Telnet codes",
+{ "  Telnet Escape codes ,0,Disable Telnet,1,Send Telnet codes",
 		KNMP(g_serial_modem_init_telnet), CFGTYPE_INT },
-{ "", 0, 0, 0, 0 },
 { "Back to Main Config", g_cfg_main_menu, 0, 0, CFGTYPE_MENU },
 { 0, 0, 0, 0, 0 },
 };
@@ -401,7 +394,6 @@ Cfg_menu g_cfg_main_menu[] = {
 { "Control Configuration", g_cfg_joystick_menu, 0, 0, CFGTYPE_SUBMENU },
 { "ROM File Selection", g_cfg_rom_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Serial Port Configuration", g_cfg_serial_menu, 0, 0, CFGTYPE_SUBMENU },
-{ "Virtual Modem Configuration", g_cfg_modem_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Video Settings", g_cfg_video_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Auto-update config.kegs,0,Manual,1,Immediately",
 		KNMP(g_config_kegs_auto_update), CFGTYPE_INT },
