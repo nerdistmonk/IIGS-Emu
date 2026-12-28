@@ -102,7 +102,7 @@ struct imap_remap_item *imap_remap_group_item(int group, int idx);
 const char *imap_remap_item_name(const struct imap_remap_item *item);
 void imap_remap_sources(const struct imap_remap_item *item, char *buf,
 								size_t len);
-void imap_remap_begin(Kimage *km, struct imap_remap_item *item);
+void imap_remap_begin(Kimage *km, struct imap_remap_item *item, int add);
 void imap_remap_unbind(Kimage *km, struct imap_remap_item *item);
 void imap_remap_reset(Kimage *km);
 void imap_remap_cancel(void);

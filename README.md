@@ -163,6 +163,10 @@ then e gives é), and Option+C gives ç directly. Holding Option+E past the
 emulator's key repeat delay (about 0.75 seconds by default) repeats the E, which
 can leave extra bare accents (´´´´e).
 
+In Remap Controls, **Return** replaces what a row is bound to, **A** adds another
+key, button or stick alongside it, and **X** clears the row. With two sticks on
+one paddle, the one pushed furthest wins.
+
 The mouse wheel sends Up and Down arrows by default, one keystroke per notch.
 To change that, select a row under **Remap Controls > Editing and Arrows** and
 scroll the wheel, the same way a mouse button is captured. In `input.map` the

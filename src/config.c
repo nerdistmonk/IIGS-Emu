@@ -5005,7 +5005,7 @@ cfg_draw_menu()
 	cfg_htab_vtab(0, 23);
 	cfg_printf("Move: \tJ\t \tK\t Change: \tH\t \tU\t \tM\t");
 	if((menuptr != g_cfg_remap_menu) && cfg_is_remap_menu(menuptr)) {
-		cfg_printf("  Bind: Return  Unbind: X");
+		cfg_printf("  Bind: Return  Add: A  Unbind: X");
 	}
 	if(print_eject_help) {
 		cfg_printf("  Eject: ");
@@ -5193,7 +5193,7 @@ cfg_control_panel_update1()
 				(void)(*fn_ptr)(0);
 				break;
 			case CFGTYPE_REMAP:
-				imap_remap_begin(video_get_kimage(0), ptr);
+				imap_remap_begin(video_get_kimage(0), ptr, 0);
 				break;
 			case CFGTYPE_FILE:
 				g_cfg_slotdrive = 0xfff;
@@ -5225,6 +5225,14 @@ cfg_control_panel_update1()
 		case 0x1b:
 			// Jump to last menu entry
 			g_menu_line = g_menu_max_line;
+			break;
+		case 'a':
+		case 'A':
+			if((g_menuptr[g_menu_line].cfgtype & 0xf) ==
+							CFGTYPE_REMAP) {
+				imap_remap_begin(video_get_kimage(0),
+					g_menuptr[g_menu_line].ptr, 1);
+			}
 			break;
 		case 'd':
 		case 'D':			// Duplicate an image

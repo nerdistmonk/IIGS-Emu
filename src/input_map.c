@@ -362,6 +362,7 @@ static int	g_num_default_bindings = 0;
 #define IMAP_REMAP_TEXT		160
 
 static struct imap_remap_item	*g_remap_pending = NULL;
+static int	g_remap_add = 0;	/* keep the item's other sources */
 /* Modifier pressed during a capture; it binds when released.  0 is unused. */
 static int	g_remap_lone_mod = 0;
 static Kimage	*g_remap_km = NULL;
@@ -1374,17 +1375,25 @@ imap_find_pdl_axis(int ch)
 int
 imap_pdl_value(int ch)
 {
-	const struct imap_binding *b;
-	int	v = 0;
+	int	i, axis, v = 0;
 
 	if((ch < 0) || (ch >= IMAP_NUM_PDL)) {
 		return 0;
 	}
-	b = imap_find_pdl_axis(ch);
-	if(b) {
-		v = g_axis_val[b->src];
+	/* With several axes on one channel, the one pushed furthest wins */
+	for(i = 0; i < g_num_bindings; i++) {
+		const struct imap_binding *b = &g_bindings[i];
+
+		if((b->src_kind != IMAP_SRC_AXIS) ||
+				(b->tgt_kind != IMAP_TGT_PDL) || (b->tgt != ch)) {
+			continue;
+		}
+		axis = g_axis_val[b->src];
 		if(b->invert) {
-			v = (v == -32768) ? 32767 : -v;
+			axis = (axis == -32768) ? 32767 : -axis;
+		}
+		if(abs(axis) > abs(v)) {
+			v = axis;
 		}
 	}
 	v += (g_pdl_level[ch][0] - g_pdl_level[ch][1]) * 32767;
@@ -1873,8 +1882,8 @@ imap_remap_save(void)
 	}
 }
 
-/* Binds the pending item to a source and removes that item's other
- * sources.  Every change is saved at once.
+/* Binds the pending item to a source and, unless adding, removes that
+ * item's other sources.  Every change is saved at once.
  */
 static void
 imap_remap_bind(int kind, int src, int mods)
@@ -1920,7 +1929,8 @@ imap_remap_bind(int kind, int src, int mods)
 	for(i = 0; i < g_num_bindings; i++) {
 		struct imap_binding *b = &g_bindings[i];
 
-		if((i == owner) || (b->tgt_kind == IMAP_TGT_NONE) ||
+		if(g_remap_add || (i == owner) ||
+				(b->tgt_kind == IMAP_TGT_NONE) ||
 				(b->tgt_kind != item->tgt_kind) ||
 				(b->tgt != item->tgt)) {
 			continue;
@@ -1944,8 +1954,10 @@ imap_remap_bind(int kind, int src, int mods)
 	imap_caps_sync(g_remap_km);
 
 	imap_source_text(&nb, 1, text, sizeof(text));
-	snprintf(g_remap_msg, sizeof(g_remap_msg), "Bound \"%s\" to %s.",
-							item->name, text);
+	snprintf(g_remap_msg, sizeof(g_remap_msg),
+				g_remap_add ? "Added to \"%s\": %s." :
+						"Bound \"%s\" to %s.",
+				item->name, text);
 	if(removed) {
 		imap_addf(g_remap_msg, sizeof(g_remap_msg),
 				" Unbound old key for \"%s\": %s.",
@@ -2064,7 +2076,7 @@ imap_remap_sources(const struct imap_remap_item *item, char *buf, size_t len)
 }
 
 void
-imap_remap_begin(Kimage *km, struct imap_remap_item *item)
+imap_remap_begin(Kimage *km, struct imap_remap_item *item, int add)
 {
 	int	i;
 
@@ -2073,16 +2085,18 @@ imap_remap_begin(Kimage *km, struct imap_remap_item *item)
 	}
 	g_remap_km = km;
 	g_remap_pending = item;
+	g_remap_add = add;
 	g_remap_lone_mod = 0;
 	for(i = 0; i < IMAP_NUM_AXES; i++) {
 		g_remap_axis_armed[i] = (abs(g_axis_val[i]) < IMAP_REMAP_REST);
 	}
 	g_remap_msg[0] = '\0';
 	snprintf(g_remap_prompt, sizeof(g_remap_prompt),
-			"Press a %s for \"%s\" (Esc cancels)",
+			"Press a %s to %s \"%s\" (Esc cancels)",
 			(item->tgt_kind == IMAP_TGT_PDL) ?
 				"key, button or stick" :
 				"key, button or trigger",
+			add ? "add to" : "set for",
 			item->name);
 	g_remap_dirty = 1;
 }
