@@ -1402,12 +1402,14 @@ undeflate_zipfile_make_list(int fd)
 						"%016llx\n", tmp_off,
 						this_size, dval);
 #endif
-					if(need_compr) {
-						compr_dsize = dval;
-						need_compr = 0;
-					} else if(need_unc) {
+					// The spec's order: uncompressed size,
+					//  compressed size, header offset
+					if(need_unc) {
 						unc_dsize = dval;
 						need_unc = 0;
+					} else if(need_compr) {
+						compr_dsize = dval;
+						need_compr = 0;
 					} else if(need_dheader) {
 						local_dheader = dval;
 						need_dheader = 0;
