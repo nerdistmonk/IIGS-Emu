@@ -1751,7 +1751,7 @@ adb_read_c000()
 		}
 	} else {
 		vbl_count = g_vbl_count;
-		/* The config panel repeats its own keys, see adb_panel_read_key */
+		/* Menu keys repeat from the host, see cfg_panel_key */
 		if(g_key_down && !g_config_control_panel &&
 					(vbl_count >= g_adb_repeat_vbl)) {
 			/* repeat the g_key_down */
@@ -1789,96 +1789,6 @@ adb_access_c010()
 	g_c025_val = g_c025_val & (~ (0x08));
 
 	return tmp;
-}
-
-/* Config panel keys go to the menu's own queue, so keys pressed while the
- * panel is open never change the IIgs key registers, strobe, or autorepeat.
- */
-#define MAX_PANEL_KEYS	8
-
-static int	g_panel_keys[MAX_PANEL_KEYS];
-static int	g_panel_nkeys = 0;
-static int	g_panel_held_a2 = -1;
-static int	g_panel_held_ascii = 0;
-static word32	g_panel_repeat_vbl = 0;
-
-void
-adb_panel_reset()
-{
-	g_panel_nkeys = 0;
-	g_panel_held_a2 = -1;
-}
-
-static void
-adb_panel_queue_key(int key, int a2code)
-{
-	if(g_panel_nkeys < MAX_PANEL_KEYS) {
-		g_panel_keys[g_panel_nkeys++] = key;
-	}
-	/* A repeat delay of 0 means the user turned key repeat off */
-	g_panel_held_a2 = (g_adb_repeat_delay != 0) ? a2code : -1;
-	g_panel_held_ascii = key;
-	g_panel_repeat_vbl = g_vbl_count + g_adb_repeat_delay;
-}
-
-void
-adb_panel_key_event(int a2code, int shift, int is_up)
-{
-	int	ascii, base, pos;
-
-	if(is_up) {
-		if(a2code == g_panel_held_a2) {
-			g_panel_held_a2 = -1;
-		}
-		return;
-	}
-	if((a2code < 0) || (a2code > 0x7f)) {
-		return;
-	}
-	base = g_a2_key_to_ascii[a2code][1];
-	if((base == 0x1074) || (base == 0x1079)) {
-		/* Page Up and Page Down, the file picker pages through its list */
-		adb_panel_queue_key(base, a2code);
-		return;
-	}
-	if((base & 0xef00) || adb_key_is_nonchar_extended(a2code)) {
-		/* Not a character key, the menu has nothing to read */
-		return;
-	}
-
-	pos = shift ? 2 : 1;
-	if(CAPS_LOCK_DOWN && (base >= 'a') && (base <= 'z')) {
-		pos = (shift && (g_adb_mode & 0x40)) ? 1 : 2;
-	}
-	ascii = g_a2_key_to_ascii[a2code][pos];
-	if(ascii < 0) {
-		return;
-	}
-	ascii &= 0x7f;
-	adb_panel_queue_key(ascii, a2code);
-}
-
-/* Returns the next panel key as 7-bit ASCII, or -1 when none is waiting */
-int
-adb_panel_read_key()
-{
-	int	i, key;
-
-	if((g_panel_held_a2 >= 0) && (g_vbl_count >= g_panel_repeat_vbl)) {
-		if(g_panel_nkeys < MAX_PANEL_KEYS) {
-			g_panel_keys[g_panel_nkeys++] = g_panel_held_ascii;
-		}
-		g_panel_repeat_vbl = g_vbl_count + g_adb_repeat_rate;
-	}
-	if(g_panel_nkeys == 0) {
-		return -1;
-	}
-	key = g_panel_keys[0];
-	g_panel_nkeys--;
-	for(i = 0; i < g_panel_nkeys; i++) {
-		g_panel_keys[i] = g_panel_keys[i + 1];
-	}
-	return key;
 }
 
 word32

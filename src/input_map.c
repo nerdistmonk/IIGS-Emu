@@ -1023,17 +1023,6 @@ imap_binding_event(Kimage *km, const struct imap_binding *b, int is_up)
 	}
 }
 
-/* While the config panel is open, only ADB keys reach the menu.  Mouse,
- * button, and paddle sources are ignored, so the IIgs never sees them.
- */
-static void
-imap_panel_event(const struct imap_binding *b, int mods, int is_up)
-{
-	if(b->tgt_kind == IMAP_TGT_ADB) {
-		adb_panel_key_event(b->tgt, mods & IMAP_MOD_SHIFT, is_up);
-	}
-}
-
 static int
 imap_count_bits(int v)
 {
@@ -1073,28 +1062,33 @@ imap_find(int kind, int src, int mods)
 	return best;
 }
 
+/* The hotkey that closes the config panel, the one binding live inside it */
+static int
+imap_is_panel_hotkey(int kind, int src, int mods)
+{
+	int	idx = imap_find(kind, src, mods);
+
+	return (idx >= 0) && (g_bindings[idx].tgt_kind == IMAP_TGT_ACTION) &&
+			(g_bindings[idx].tgt == IMAP_ACT_CONFIG_PANEL);
+}
+
 /* Presses and releases one source.  *active remembers which binding the
  * press matched, so the release undoes exactly that binding even if the
  * modifiers changed while the key was held.  A positive value means the
- * IIgs saw the press.  A negative value means the press went to the config
- * panel, so its release must not change IIgs state.
+ * IIgs saw the press.  A negative value means the press was dropped because
+ * the config panel was open, so its release must not change IIgs state.
  */
 static void
 imap_source_event(Kimage *km, int *active, int kind, int src, int mods,
 								int is_up)
 {
-	int	idx, to_panel;
+	int	idx;
 
 	if(is_up) {
-		if(*active) {
-			to_panel = (*active < 0);
-			idx = (to_panel ? -*active : *active) - 1;
-			*active = 0;
-			if(to_panel) {
-				imap_panel_event(&g_bindings[idx], mods, 1);
-			} else {
-				imap_binding_event(km, &g_bindings[idx], 1);
-			}
+		idx = *active - 1;
+		*active = 0;
+		if(idx >= 0) {
+			imap_binding_event(km, &g_bindings[idx], 1);
 		}
 		return;
 	}
@@ -1105,11 +1099,8 @@ imap_source_event(Kimage *km, int *active, int kind, int src, int mods,
 	if(idx < 0) {
 		return;
 	}
-	/* Actions stay live so Ctrl+F1 can close the panel */
-	if(g_config_control_panel &&
-				(g_bindings[idx].tgt_kind != IMAP_TGT_ACTION)) {
-		*active = -(idx + 1);
-		imap_panel_event(&g_bindings[idx], mods, 0);
+	if(g_config_control_panel && !imap_is_panel_hotkey(kind, src, mods)) {
+		*active = -1;
 		return;
 	}
 	*active = idx + 1;
@@ -1146,17 +1137,30 @@ imap_remap_key_event(int scancode, int mods, int is_up)
 	return imap_remap_capture(IMAP_SRC_KEY, scancode, 0);
 }
 
-void
-imap_key_event(Kimage *km, int scancode, int mods, int is_up)
+/* Returns 0 for a press or repeat that belongs to the open config panel */
+int
+imap_key_event(Kimage *km, int scancode, int mods, int is_up, int repeat)
 {
+	int	for_panel;
+
 	if((scancode < 0) || (scancode >= IMAP_NUM_SCANCODES)) {
-		return;
+		return 1;
+	}
+	for_panel = g_config_control_panel && !is_up &&
+			!imap_is_panel_hotkey(IMAP_SRC_KEY, scancode, mods);
+	if(repeat) {
+		/* The IIgs ADB does its own key repeat */
+		return !for_panel || (g_remap_pending != NULL);
 	}
 	if(imap_remap_key_event(scancode, mods, is_up)) {
-		return;
+		return 1;
+	}
+	if(for_panel) {
+		return 0;
 	}
 	imap_source_event(km, &g_key_active[scancode], IMAP_SRC_KEY, scancode,
 								mods, is_up);
+	return 1;
 }
 
 void
@@ -1175,17 +1179,23 @@ imap_mouse_button(Kimage *km, int button, int is_up)
 /* A wheel notch has no held state, so it is pressed and released at once.
  * Each notch is one keystroke on an ADB target, and the target is not held.
  */
-void
+/* Returns 0 for a notch that belongs to the open config panel */
+int
 imap_mouse_wheel(Kimage *km, int dir)
 {
 	if((dir < 0) || (dir >= IMAP_NUM_WHEEL)) {
-		return;
+		return 1;
 	}
 	if(imap_remap_capture(IMAP_SRC_WHEEL, dir, 0)) {
-		return;
+		return 1;
+	}
+	if(g_config_control_panel &&
+			!imap_is_panel_hotkey(IMAP_SRC_WHEEL, dir, 0)) {
+		return 0;
 	}
 	imap_source_event(km, &g_wheel_active[dir], IMAP_SRC_WHEEL, dir, 0, 0);
 	imap_source_event(km, &g_wheel_active[dir], IMAP_SRC_WHEEL, dir, 0, 1);
+	return 1;
 }
 
 static int

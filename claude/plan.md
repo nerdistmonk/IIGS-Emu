@@ -42,7 +42,6 @@
 - Toolbox hook: the `$E1000x` user dispatch vectors (`$E10008`, `$E1000C`) are not covered. Static scans show them in MAZER.II, but whether they carry Scrap calls is unverified.
 - TEXT scrap encoding is not stated in any Toolbox reference (Vol. 2 pp.341–357, and none mention Mac Roman). The Mac Roman reading rests on the GS/OS Reference's extended-ASCII note and on Copy bytes seen at runtime (`$8E` for é).
 - Other GS/OS apps' Copy and Paste are untested.
-- Config panel keys: the disk picker's Z (DynaPro) and A (mount all) read keys from the ADB panel queue (`adb.c:1844`), which uses the emulator's key-code table. A user remap of `z` or `a` in `input.map` changes what the picker sees. The user wants menu input routed through SDL instead. Not started, and the approach is not agreed.
 
 ## How to work on it
 

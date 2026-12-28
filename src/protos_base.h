@@ -69,9 +69,6 @@ int adb_paste_add_buf(word32 key);
 void adb_key_event(int a2code, int is_up);
 word32 adb_read_c000(void);
 word32 adb_access_c010(void);
-void adb_panel_reset(void);
-void adb_panel_key_event(int a2code, int shift, int is_up);
-int adb_panel_read_key(void);
 word32 adb_read_c025(void);
 int adb_is_cmd_key_down(void);
 int adb_is_option_key_down(void);
@@ -144,6 +141,7 @@ void cfg_err_vprintf(const char *pre_str, const char *fmt, va_list ap);
 void cfg_err_printf(const char *pre_str, const char *fmt, ...);
 void cfg_toggle_config_panel(void);
 void cfg_set_config_panel(int panel);
+void cfg_panel_key(int key);
 char *cfg_text_screen_dump(int get_status);
 char *cfg_text_screen_str(int first_row);
 #define HOST_RAM_BASE	0xfb0000

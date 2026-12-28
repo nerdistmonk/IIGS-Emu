@@ -149,6 +149,9 @@ scanlines, and warp pointer) have no default key. Bind them
 under **Control Configuration > Remap Controls > Mouse and Actions**.
 
 While the config menu is open, the IIgs receives no keyboard or mouse input.
+The menus read your keyboard directly, so Remap Controls bindings do not change
+their keys, and a controller cannot move around them. The Config Panel binding
+still opens and closes the menu, and the mouse wheel still scrolls.
 By default, Caps Lock latches the IIgs Caps Lock key; the host Caps Lock light
 does not show that state.
 

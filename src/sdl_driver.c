@@ -716,14 +716,47 @@ sdl_mod_bits(SDL_Keymod mod)
 	return bits;
 }
 
+/* Config panel keys come from the host keyboard and layout, never through the
+ * input map, so what the IIgs keys are bound to does not change the menus.
+ */
+static int
+sdl_menu_key(SDL_Scancode sc, SDL_Keymod mod)
+{
+	SDL_Keycode c;
+
+	switch(sc) {
+	case SDL_SCANCODE_RETURN:	return 0x0d;
+	case SDL_SCANCODE_ESCAPE:	return 0x1b;
+	case SDL_SCANCODE_BACKSPACE:	return 0x7f;
+	case SDL_SCANCODE_TAB:		return 0x09;
+	case SDL_SCANCODE_LEFT:		return 0x08;
+	case SDL_SCANCODE_RIGHT:	return 0x15;
+	case SDL_SCANCODE_DOWN:		return 0x0a;
+	case SDL_SCANCODE_UP:		return 0x0b;
+	case SDL_SCANCODE_PAGEUP:	return 0x1074;
+	case SDL_SCANCODE_PAGEDOWN:	return 0x1079;
+	default:			break;
+	}
+	if((sc >= SDL_SCANCODE_KP_DIVIDE) && (sc <= SDL_SCANCODE_KP_PERIOD)) {
+		return "/*-+\r1234567890."[sc - SDL_SCANCODE_KP_DIVIDE];
+	}
+	c = SDL_GetKeyFromScancode(sc, mod, false);
+	return ((c >= 0x20) && (c < 0x7f)) ? (int)c : -1;
+}
+
 static void
 sdl_handle_key(Window_info *win, const SDL_KeyboardEvent *key, int is_up)
 {
-	if(key->repeat) {
-		return;		/* the IIgs ADB does its own key repeat */
+	int	menu_key;
+
+	if(imap_key_event(win->kimage_ptr, key->scancode,
+			sdl_mod_bits(key->mod), is_up, key->repeat)) {
+		return;
 	}
-	imap_key_event(win->kimage_ptr, key->scancode,
-				sdl_mod_bits(key->mod), is_up);
+	menu_key = sdl_menu_key(key->scancode, key->mod);
+	if(menu_key >= 0) {
+		cfg_panel_key(menu_key);
+	}
 }
 
 static int
@@ -1158,10 +1191,16 @@ sdl_poll_events(void)
 				ticks = -ticks;
 			}
 			for(; ticks > 0; ticks--) {
-				imap_mouse_wheel(win->kimage_ptr, IMAP_WHEEL_UP);
+				if(!imap_mouse_wheel(win->kimage_ptr,
+							IMAP_WHEEL_UP)) {
+					cfg_panel_key(0x0b);	/* up arrow */
+				}
 			}
 			for(; ticks < 0; ticks++) {
-				imap_mouse_wheel(win->kimage_ptr, IMAP_WHEEL_DOWN);
+				if(!imap_mouse_wheel(win->kimage_ptr,
+							IMAP_WHEEL_DOWN)) {
+					cfg_panel_key(0x0a);	/* down arrow */
+				}
 			}
 			break;
 		case SDL_EVENT_GAMEPAD_ADDED:

@@ -1046,13 +1046,44 @@ cfg_toggle_config_panel()
 	}
 }
 
+/* Keys for the menus, queued by the SDL driver */
+#define MAX_PANEL_KEYS	8
+
+static int	g_panel_keys[MAX_PANEL_KEYS];
+static int	g_panel_nkeys = 0;
+
+void
+cfg_panel_key(int key)
+{
+	if(g_panel_nkeys < MAX_PANEL_KEYS) {
+		g_panel_keys[g_panel_nkeys++] = key;
+	}
+}
+
+/* Returns the next menu key, 7-bit ASCII or a page key, or -1 if none */
+static int
+cfg_panel_read_key(void)
+{
+	int	i, key;
+
+	if(g_panel_nkeys == 0) {
+		return -1;
+	}
+	key = g_panel_keys[0];
+	g_panel_nkeys--;
+	for(i = 0; i < g_panel_nkeys; i++) {
+		g_panel_keys[i] = g_panel_keys[i + 1];
+	}
+	return key;
+}
+
 void
 cfg_set_config_panel(int panel)
 {
 	int	i;
 
 	g_config_control_panel = panel;
-	adb_panel_reset();
+	g_panel_nkeys = 0;
 	if(panel) {
 		// Entering configuration panel
 		video_force_reparse();
@@ -5108,7 +5139,7 @@ cfg_control_panel_update1()
 		if(g_menu_redraw_needed) {
 			cfg_draw_menu();
 		}
-		key = adb_panel_read_key();
+		key = cfg_panel_read_key();
 		if(key < 0) {
 			return 0;		// No keys
 		}
