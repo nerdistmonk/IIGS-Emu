@@ -30,6 +30,7 @@ Finished work. The decisions here are the user's. Do not reverse them without as
 
 ## Spit shine
 
+- Menu reshuffle: Video Settings is now Video Configuration, and ROM File Selection is now System Configuration, which also holds Speed, ZipGS Speed, Expansion Mem Size and Mockingboard, plus Auto-update Configuration, Show Status lines, Show OSD and Fatal System Errors (all moved off the main menu). "config.kegs" in those menu labels now reads "Configuration".
 - The three virtual modem settings moved into Serial Port Configuration, and the Virtual Modem Configuration menu is gone. Setting names in `config.kegs` are unchanged. The serial screen is now full.
 - Remap Controls can give a row more than one source from the menu: **A** adds, Return still replaces, X still clears. Before, only a hand-edited `input.map` could. Several stick axes on one paddle now all work (furthest push wins); only the first was read. Verified with `Q` added to the A key and two uinput sticks on Paddle 0.
 - Menus read the host keyboard straight from SDL (host layout), not through `input.map` and ADB. Before, a remapped key was remapped in the menus too. Controllers no longer move around menus (user: that was an accidental side effect); the Config Panel binding and Remap Controls capture still work with any source, and the mouse wheel still scrolls. Verified with Down and Z remapped to space, and a uinput Xbox pad.

@@ -45,7 +45,8 @@ window.
 - **On-screen display** - a short message in the top-right corner when a hotkey
   changes something (zoom, speed, fast disk, scanlines, CRT, mouse capture,
   screenshots, and so on). It stays for 2 seconds and does not scale with zoom.
-  Turn it off with **Show OSD** in the main Ctrl+F1 menu (on by default, saved
+  Turn it off with **Show OSD** under Ctrl+F1 > System Configuration (on by
+  default, saved
   as `g_osd_enable` in config.kegs).
   
 - **xBRZ 2x filter** - `-xbrz 1` or the Display Effects menu (Ctrl+F1). Doubles the
@@ -115,7 +116,8 @@ window.
   
 - **Speed control** - Ctrl+F3 cycles Unlimited, 1.024 MHz, 2.8 MHz, and ZipGS
   Accelerator (the default). ZipGS Accelerator runs at the clock set by
-  **ZipGS Speed** (8, 16, 32, 64, or 128 MHz, default 8) in the main Ctrl+F1 menu,
+  **ZipGS Speed** (8, 16, 32, 64, or 128 MHz, default 8) under Ctrl+F1 >
+  System Configuration,
   but only while software has enabled the ZipGS card. Otherwise that clock is not used.
 
 ## Controls
@@ -207,7 +209,8 @@ Run `build/iigs-emu --help` for the full list. The common ones:
 - `-map <file>` - use another input map (default: `input.map` beside config.kegs).
 - `-<name> <value>` - set any other config variable, for example `-scanline 40`.
 
-The Mockingboard in Slot 4 setting in the Ctrl+F1 menu applies on reset. `-a2` and
+The Mockingboard in Slot 4 setting under Ctrl+F1 > System Configuration applies
+on reset. `-a2` and
 `-gs` set it at startup.
 
 ## Building from source

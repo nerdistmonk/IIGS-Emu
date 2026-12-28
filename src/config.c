@@ -273,7 +273,7 @@ Cfg_menu g_cfg_joystick_menu[] = {
 };
 
 Cfg_menu g_cfg_rom_menu[] = {
-{ "ROM File Selection", g_cfg_rom_menu, 0, 0, CFGTYPE_MENU },
+{ "System Configuration", g_cfg_rom_menu, 0, 0, CFGTYPE_MENU },
 { "ROM File", KNMP(g_cfg_rom_path), CFGTYPE_FILE },
 { "Character ROM File", KNMP(g_cfg_charrom_path), CFGTYPE_FILE },
 { "Character Set,0,0x00 US Enhanced,1,0x01 US Un-enhanced,"
@@ -293,6 +293,23 @@ Cfg_menu g_cfg_rom_menu[] = {
 	"28,0x1c Cyrillic Enhanced,29,0x1d Greek Enhanced,"
 	"30,0x1e Esperanto Enhanced,31,0x1f Videx Enhanced",
 	KNMP(g_cfg_charrom_pos), CFGTYPE_INT },
+{ "", 0, 0, 0, 0 },
+{ "Speed,0,Unlimited,1,1.0MHz,2,2.8MHz,3,ZipGS Accelerator",
+		KNMP(g_limit_speed), CFGTYPE_INT },
+{ "ZipGS Speed,8,8MHz,16,16MHz,32,32MHz,64,64MHz,128,128MHz",
+		KNMP(g_zip_speed_mhz), CFGTYPE_INT },
+{ "Expansion Mem Size,0,0MB,0x100000,1MB,0x200000,2MB,0x300000,3MB,"
+	"0x400000,4MB,0x600000,6MB,0x800000,8MB,0xa00000,10MB,0xc00000,12MB,"
+	"0xe00000,14MB", KNMP(g_mem_size_exp), CFGTYPE_INT },
+{ "Mockingboard in Slot 4 (applies on reset),0,Disabled,1,Enabled",
+		KNMP(g_mockingboard_enable), CFGTYPE_INT },
+{ "", 0, 0, 0, 0 },
+{ "Auto-update Configuration,0,Manual,1,Immediately",
+		KNMP(g_config_kegs_auto_update), CFGTYPE_INT },
+{ "Show Status lines,0,Disabled,1,Enabled", KNMP(g_status_enable), CFGTYPE_INT},
+{ "Show OSD,0,Disabled,1,Enabled", KNMP(g_osd_enable), CFGTYPE_INT },
+{ "Fatal System Errors,0,Do not stop on bad accesses,1,Enter debugger on bad "
+		"accesses", KNMP(g_user_halt_bad), CFGTYPE_INT },
 { "", 0, 0, 0, 0 },
 { "Back to Main Config", g_cfg_main_menu, 0, 0, CFGTYPE_MENU },
 { 0, 0, 0, 0, 0 },
@@ -340,7 +357,7 @@ Cfg_menu g_cfg_serial_menu[] = {
 
 
 Cfg_menu g_cfg_video_menu[] = {
-{ "Video Settings", g_cfg_video_menu, 0, 0, CFGTYPE_MENU },
+{ "Video Configuration", g_cfg_video_menu, 0, 0, CFGTYPE_MENU },
 { "IIGS-Emu Display Effects (SDL)", g_cfg_sdl_video_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Enable Video Overlay Card,0,Disabled,1,Enabled", KNMP(g_voc_enable), CFGTYPE_INT },
 { "Default Main Window width", KNMP(g_mainwin_width), CFGTYPE_INT },
@@ -354,7 +371,7 @@ Cfg_menu g_cfg_video_menu[] = {
 { 0, 0, 0, 0, 0 },
 };
 
-/* SDL-only display options, split out of Video Settings so each page fits the
+/* SDL-only display options, split out of Video Configuration so each page fits the
  * 24-line control panel. Not present in upstream KEGS: the SDL driver reads
  * them; the X11 driver ignores them. Each is also settable
  * via config.kegs and the command line (KEGS style, e.g. "-fullscreen 1").
@@ -384,7 +401,7 @@ Cfg_menu g_cfg_sdl_video_menu[] = {
 { "Menu Text Color (RRGGBB hex)", &g_cfg_menu_fg, "menutextcolor", 0, CFGTYPE_STR },
 { "Menu Background (RRGGBB hex)", &g_cfg_menu_bg, "menubgcolor", 0, CFGTYPE_STR },
 { "", 0, 0, 0, 0 },
-{ "Back to Video Settings", g_cfg_video_menu, 0, 0, CFGTYPE_MENU },
+{ "Back to Video Configuration", g_cfg_video_menu, 0, 0, CFGTYPE_MENU },
 { 0, 0, 0, 0, 0 },
 };
 
@@ -392,26 +409,11 @@ Cfg_menu g_cfg_main_menu[] = {
 { "IIGS-Emu Configuration", g_cfg_main_menu, 0, 0, CFGTYPE_MENU },
 { "Disk Configuration", g_cfg_disk_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Control Configuration", g_cfg_joystick_menu, 0, 0, CFGTYPE_SUBMENU },
-{ "ROM File Selection", g_cfg_rom_menu, 0, 0, CFGTYPE_SUBMENU },
+{ "System Configuration", g_cfg_rom_menu, 0, 0, CFGTYPE_SUBMENU },
 { "Serial Port Configuration", g_cfg_serial_menu, 0, 0, CFGTYPE_SUBMENU },
-{ "Video Settings", g_cfg_video_menu, 0, 0, CFGTYPE_SUBMENU },
-{ "Auto-update config.kegs,0,Manual,1,Immediately",
-		KNMP(g_config_kegs_auto_update), CFGTYPE_INT },
-{ "Speed,0,Unlimited,1,1.0MHz,2,2.8MHz,3,ZipGS Accelerator",
-		KNMP(g_limit_speed), CFGTYPE_INT },
-{ "ZipGS Speed,8,8MHz,16,16MHz,32,32MHz,64,64MHz,128,128MHz",
-		KNMP(g_zip_speed_mhz), CFGTYPE_INT },
-{ "Expansion Mem Size,0,0MB,0x100000,1MB,0x200000,2MB,0x300000,3MB,"
-	"0x400000,4MB,0x600000,6MB,0x800000,8MB,0xa00000,10MB,0xc00000,12MB,"
-	"0xe00000,14MB", KNMP(g_mem_size_exp), CFGTYPE_INT },
-{ "Mockingboard in Slot 4 (applies on reset),0,Disabled,1,Enabled",
-		KNMP(g_mockingboard_enable), CFGTYPE_INT },
-{ "Show Status lines,0,Disabled,1,Enabled", KNMP(g_status_enable), CFGTYPE_INT},
-{ "Show OSD,0,Disabled,1,Enabled", KNMP(g_osd_enable), CFGTYPE_INT },
-{ "Fatal System Errors,0,Do not stop on bad accesses,1,Enter debugger on bad "
-		"accesses", KNMP(g_user_halt_bad), CFGTYPE_INT },
+{ "Video Configuration", g_cfg_video_menu, 0, 0, CFGTYPE_SUBMENU },
 { "", 0, 0, 0, 0 },
-{ "Save changes to config.kegs", (void *)config_write_config_kegs_file, 0, 0,
+{ "Save changes to Configuration", (void *)config_write_config_kegs_file, 0, 0,
 		CFGTYPE_FUNC },
 { "", 0, 0, 0, 0 },
 { "Exit Config (or press Ctrl+F1)", (void *)cfg_exit, 0, 0, CFGTYPE_FUNC },
