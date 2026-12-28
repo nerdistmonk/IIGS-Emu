@@ -1,5 +1,3 @@
-![IIGS-Emu - GNU/Linux Apple IIgs emulator](iiemu.png)
-
 # IIGS-Emu
 
 An Apple II Family Emulator derived from GSPlus/KEGS lineage.
@@ -10,11 +8,10 @@ An Apple II Family Emulator derived from GSPlus/KEGS lineage.
 - IIGS-Emu design by R.Shaklfrd (nerdistmonk).
 - IIGS-Emu programming by Claude Haiku.
 
-Note: I know some folk have a disdain for AI entities performing
-software development, but do understand I put a great deal of hours,
-human hours, into quality assurance on any project I work on, I do
-not 'vibe code' and walk away to get a sandwich while my transistorized
-compadres run wild with no guidance.
+Note: Claude is my development partner is all of my projects, acting as the
+team's programmer while I act as the team's designer, project lead and Q/A.
+I care immensely about the quality of my workmanship and do not ship broken
+slop, the stuff I make is stuff I use on my own workstation.
 
 ## Requires Apple IIGS ROM (Not Included)
 
