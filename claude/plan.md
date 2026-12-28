@@ -13,7 +13,7 @@
 ## Testing and Quirks
 
 - Config: a `#` in front of an `s<slot>d<drive>` line ejects that drive. Verify mounts before trusting results.
-- Saves: dynamic folders cannot create new files, and a save to one silently does nothing. To test saves, use a blank ProDOS `.po` image (819200 bytes; no generator is kept in the repo, so create one first) and check free space in the Save dialog ("N free of M K"). GS/OS volumes in these images fill quickly.
+- Saves: dynamic folders do take new files (checked: ProDOS BASIC `SAVE` on slots 5, 6 and 7; in GS/OS on slot 7, Finder Duplicate and New Folder, and a Hermes Teach save).
 - Slow guests: to test paste against a slow guest, set `g_limit_speed = 2` (2.8 MHz). With pacing in place, 580/580 keys matched at that speed. Drops there point to a pacing regression.
 - GS/OS menus (Hermes and others) need press-and-hold. A quick click does not open them. Use `xdotool mousedown 1`, sleep about 0.8 s, move, then `xdotool mouseup 1`. In Hermes, the entry is near the bottom of the Apple logo menu. Radio buttons and popups in GS/OS dialogs need the same slow press (mousedown, sleep about 0.15 s, mouseup). A fast `xdotool click` did not register. Print dialog fields reset each time it opens.
 - FileWriter in the sandbox (Hermes):

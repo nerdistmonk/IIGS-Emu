@@ -179,7 +179,7 @@ for an image. Keys inside the picker:
 | **Up / Down**, **Page Up / Page Down** | Move through the list |
 | **Return** | Open a folder, or mount the highlighted image |
 | **Tab** | Edit the path |
-| **Z** | Mount the browsed folder as a DynaPro volume in the selected drive. It cannot create new files, so saving a new file to it silently does nothing. |
+| **Z** | Mount the browsed folder as a DynaPro volume in the selected drive. Files saved to the volume appear in the folder. |
 | **A** | On an image with several partitions, mount each partition from the cursor down, filling consecutive drives in that slot |
 | **Esc** | Eject the drive (if one is loaded) and close the picker |
 | **Other letters** | In the file list, jump to the first file starting with that letter |
