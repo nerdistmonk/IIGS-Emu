@@ -81,11 +81,13 @@ set(GSPLUS_CORE_SOURCES
     compile_time.c
 )
 
-# If the user didn't pick a build type, default to an optimized one (-O2-ish).
-# CMake maps "Release" to -O2/-O3 automatically, so we don't hard-code -O2.
+# If the user didn't pick a build type, default to an optimized one.
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
+
+# Releases use -O2; CMake's own Release default is -O3.
+string(REPLACE "-O3" "-O2" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
 
 message(STATUS "IIGS-Emu: build type: ${CMAKE_BUILD_TYPE}")
 

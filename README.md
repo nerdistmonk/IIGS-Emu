@@ -237,6 +237,10 @@ cmake --build build --target iigs-emu
 This produces the `build/iigs-emu` executable. CMake uses its default generator
 (Unix Makefiles on Linux).
 
+For a release, run `sh build_release`. It builds with `-O2` into `release/`,
+which holds only the files to ship. It **deletes `release/` first**, so don't
+keep settings or disk images there.
+
 ### Dependencies
 
 You need a C compiler (GCC), CMake, Make, and git.

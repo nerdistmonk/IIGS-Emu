@@ -3,6 +3,7 @@
 # Build / runtime artifacts
 build/
 src/build/
+release/
 .DS_Store
 config.kegs
 iigs-emu_screenshot_*.png

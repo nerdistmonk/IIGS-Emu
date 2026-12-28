@@ -1,3 +1,16 @@
 #!/bin/sh
-cmake -B build -S src
-cmake --build build --target iigs-emu -- -j4
+# Build into release/, leaving only the files that ship. Extra arguments go
+# to the CMake configure step.
+set -e
+cd "$(dirname "$0")"
+rm -rf release
+# $ORIGIN lets the program find an SDL3 library placed beside it
+cmake -B release/obj -S src -DCMAKE_BUILD_TYPE=Release \
+	-DCMAKE_BUILD_RPATH='$ORIGIN' "$@"
+cmake --build release/obj --target iigs-emu -j4
+for f in iigs-emu gamecontrollerdb.txt README.md LICENSE; do
+	cp "release/obj/$f" release/
+done
+# Present only when SDL3 was not installed and had to be built
+find release/obj -name 'libSDL3.so*' -exec cp -P {} release/ \;
+rm -rf release/obj
