@@ -13,6 +13,9 @@ team's programmer while I act as the team's designer, project lead and Q/A.
 I care immensely about the quality of my workmanship and do not ship broken
 slop, the stuff I make is stuff I use on my own workstation.
 
+My main project thread can be found on the garden, all my active projects are on in the first post:
+https://macintoshgarden.org/forum/basilisk68k-modernized-variant-of-basilisk-ii-64bit-linux
+
 ## Requires Apple IIGS ROM (Not Included)
 
 **Which ROM:** the IIgs shipped with two ROM versions. **ROM 03** (256 KB, the
